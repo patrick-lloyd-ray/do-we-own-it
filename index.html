@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do We Own It</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Plan: one search box over three shelves, read on a phone in a shop. Each row answers "owned or not" with a pill. */
+:root{--paper:#f3f4f6;--card:#ffffff;--ink:#171d27;--muted:#5b6575;--line:#d6dbe3;--accent:#2a4bb0;
+  --yes:#176b41;--yes-bg:#dff3e7;--no:#8a5200;--no-bg:#fdeccd;--book:#3d55c4;--record:#b0387c;--film:#0f7c7a;
+  --display:"Bricolage Grotesque","Trebuchet MS","Segoe UI",sans-serif;--body:"Atkinson Hyperlegible","Verdana","Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#10141a;--card:#1a2029;--ink:#e8ecf2;--muted:#9fa9b8;--line:#313a47;--accent:#9db6ff;--yes:#8fdcae;--yes-bg:#173a28;--no:#f3c477;--no-bg:#40300f;--book:#93a5ff;--record:#f08cc2;--film:#63d3cf}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#10141a;--card:#1a2029;--ink:#e8ecf2;--muted:#9fa9b8;--line:#313a47;--accent:#9db6ff;--yes:#8fdcae;--yes-bg:#173a28;--no:#f3c477;--no-bg:#40300f;--book:#93a5ff;--record:#f08cc2;--film:#63d3cf}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.45 var(--body)}
+.wrap{max-width:760px;margin:0 auto;padding-inline:clamp(16px,4vw,28px)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--line);padding-block:16px 12px}
+.top h1{font:800 clamp(1.5rem,6vw,2.1rem)/1 var(--display);letter-spacing:-0.02em;margin:0 0 12px}
+.top input{width:100%;padding:14px 16px;border:2px solid var(--ink);border-radius:10px;background:var(--card);font-size:1.1rem}
+.top input::placeholder{color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tab{padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-size:.92rem;font-variant-numeric:tabular-nums}
+.tab .n{color:var(--muted);margin-left:4px}
+.tab[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Do we own it?</h1>
+    <label class="sr" for="q">Search books, records and films</label>
+    <input id="q" type="search" placeholder="Title, author, artist or director" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+    <div class="tabs" id="tabs" role="group" aria-label="Which list"></div>
+  </div>
+</header>
+
+<style>
+.live{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:12px;font-size:.88rem;color:var(--muted)}
+.live-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--line)}
+.live-dot.on{background:var(--yes)}
+.live-dot.part{background:var(--no)}
+.live-btn{margin-left:auto;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-size:.86rem}
+.live-btn:disabled{opacity:.6;cursor:default}
+.foot-row{display:block;margin-top:4px}
+.verdict{margin:16px 0 4px;font:700 1.15rem/1.3 var(--body)}
+.verdict.none{padding:14px 16px;border-radius:10px;background:var(--no-bg);color:var(--no)}
+.hint{margin:0 0 8px;color:var(--muted);font-size:.95rem}
+.group h2{display:flex;align-items:baseline;gap:8px;font:700 1.05rem/1.2 var(--display);margin:22px 0 8px}
+.group h2 .dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--kind);align-self:center}
+.group h2 .n{font:400 .9rem var(--body);color:var(--muted);font-variant-numeric:tabular-nums}
+.rows{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start;padding:11px 14px;border-top:1px solid var(--line);border-left:4px solid var(--kind)}
+.row:first-child{border-top:0}
+.row .what{min-width:0;overflow-wrap:anywhere}
+.row .title{font-weight:700}
+.row .who{color:var(--muted)}
+.row .tags{grid-column:1/-1;color:var(--muted);font-size:.86rem}
+.pill{white-space:nowrap;padding:3px 10px;border-radius:999px;font-size:.84rem;font-weight:700;background:var(--yes-bg);color:var(--yes)}
+.pill.no{background:var(--no-bg);color:var(--no)}
+.close-note{font-size:.84rem;color:var(--muted);font-style:italic}
+.more{margin:8px 0 0;padding:8px 0;border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer}
+.foot{margin-top:28px;border-top:1px solid var(--line);padding-block:16px 40px;color:var(--muted);font-size:.88rem}
+.foot p{margin:0}
+</style>
+<main class="wrap">
+  <div class="live"><span class="live-dot" id="live-dot"></span><span id="live-text"></span><button class="live-btn" id="live-btn" type="button" hidden>Read the spreadsheets now</button></div>
+  <p class="verdict" id="verdict" aria-live="polite"></p>
+  <p class="hint" id="hint"></p>
+  <div id="results"></div>
+</main>
+<footer class="foot wrap"><p id="foot-line"></p></footer>
+
+<script>
+// Saved copies, one record per line, used until the spreadsheets have been read (and whenever they cannot be).
+// Books: t title, a author, g genre, s subject, y binding, k kids. Records: a artist, t album, o owned. Films: t title, y year, d director, f format, r received (false means wanted, not owned yet).
+const SNAPSHOT = {
+book: [
+{"t":"Basic Field Manual Unarmed Defense American Soldier","a":"1942","g":"Reference","s":"","y":"Paperback","k":false},
+{"t":"Necro-Politics","a":"Mbembe, Achille","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Neoliberalism's Demons","a":"Kotsko, Adam","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Aesthetics and Politics","a":"Adorno, Et.Al.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"On Politics","a":"Ryan, Alan","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Myth of Sisyphus","a":"Camus, Albert","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Plague","a":"Camus, Albert","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Rebel and the Stranger","a":"Camus, Albert","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Brave New World","a":"Huxley, Aldous","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Point Counter Point","a":"Huxley, Aldous","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Rise and Fall of the White Republic","a":"Saxton, Alexander","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"One Day in the Life of Ivan Denisovitch","a":"Solzhenitsyn, Alexander","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Nutmeg's Curse","a":"Ghosh, Amitav","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Conquest","a":"Smith, Andrea","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Environmental Citizenship","a":"Dobson, Andrew and Bell, Derek","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Friction","a":"Tsing, Anna","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Little Prince","a":"Saint-Exupéry, Antoine de","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Son of the Century","a":"Scurati, Antonio","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Pereria Mountains","a":"Tabucchi, Antonio","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The God of Small Things","a":"Roy, Arundhati","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Israel and Palestine","a":"Shlaim, Avi","g":"Non-Fiction","s":"History","y":"Paperback","k":false},
+{"t":"War and Peace in the Middle East","a":"Shlaim, Avi","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Political Ideologies and the Democratic Ideal","a":"Ball, Dagger, O'Neill","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Ideals and Ideologies","a":"Ball, Dagger, O'Neill","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Hermann Hesse collection","a":"Hesse, Hermann","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"An American Genocide","a":"Madley, Benjamin","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Tree Grows in Brooklyn","a":"Smith, Betty","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"See a Little Light","a":"Mould, Bob","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Dracula","a":"Stoker, Bram","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Endangered Species Act","a":"Czech, Brian and Krausman, Paul","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Let us have Peace","a":"Simpson, Brooks D.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Foucault Effect","a":"Burchell, Gordon, and Miller","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Arabian Nights Vol.1","a":"Burton translation ; Signet Classics","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"How Climate Change Comes to Matter","a":"Callison, Candace","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Critical Environmental Politics","a":"Death, Carl","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Better than Well","a":"Elliott, Carl","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Political Theology","a":"Schmitt, Carl","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Nomos of the Earth","a":"Schmitt, Carl","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Heart Is a Lonely Hunter","a":"McCullers, Carson","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Treehuggers","a":"Durbin, Cathy","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Wellness Syndrome","a":"Cederström and Spicer","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Flowers of Evil","a":"Baudelaire, Charles","g":"Poetry","s":"","y":"Paperback","k":false},
+{"t":"South of No North","a":"Bukowski, Charles","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Hollywood","a":"Bukowski, Charles","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Ham on Rye","a":"Bukowski, Charles","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Hotwater Music","a":"Bukowski, Charles","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"And Women","a":"Bukowski, Charles","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Run with the Hunted","a":"Bukowski, Charles","g":"Poetry","s":"","y":"Paperback","k":false},
+{"t":"Loitering","a":"D'Ambrosio, Charles","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Things Fall Apart","a":"Achebe, Chinua","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Books of Blood vol.1-3","a":"Barker, Clive","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Alchemist","a":"Coelho, Paulo","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Thorn Birds","a":"McCullough, Colleen","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Walking Through Clear Water in a Pool Painted Black","a":"Mueller, Cookie","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Enigma of Clarence Thomas","a":"Robin, Corey","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Blood Meridian","a":"McCarthy, Cormac","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"All the Pretty Horses","a":"McCarthy, Cormac","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Red Harvest","a":"Hammett, Dashiell","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Maltese Falcon","a":"Hammett, Dashiell","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Robinson Crusoe","a":"Defoe, Daniel","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The End of the World as We Know It: Faith, fatalism and apocalypse in America","a":"Wojcik, Daniel","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Brief Interviews with Hideous Men","a":"Wallace, David Foster","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Bullshit Jobs","a":"Graeber, David","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Utopia of Rules","a":"Graeber, David","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"A Brief History of Neoliberalism","a":"Harvey, David","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Fraud","a":"Rakoff, David","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Class, Race, and Marxism","a":"Roediger, David","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Holidays on Ice","a":"Sedaris, David","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"When you are engulfed in flames","a":"Sedaris, David","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Naked","a":"Sedaris, David","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Me Talk Pretty One Day","a":"Sedaris, David","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Barrel Fever","a":"Sedaris, David","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"On Repentance and Repair","a":"Ruttenberg, Danya","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"A Thousand Plateaus","a":"Deleuze and Guattari","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Zionism: An Emotional State","a":"Penslar, Derek","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Both Flesh and Not","a":"Wallace, David Foster","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Consider the Lobster","a":"Wallace, David Foster","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Supposedly Fun Thing I'll Never Do Again","a":"Wallace, David Foster","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Americana","a":"DeLillo, Don","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"White Noise","a":"DeLillo, Don","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Underworld","a":"DeLillo, Don","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Libra","a":"DeLillo, Don","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Simians, Cyborgs, and Women","a":"Haraway, Donna","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Crime and Punishment","a":"Dostoevsky, Fyodor","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Notes from the Underground","a":"Dostoevsky, Fyodor","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Idiot","a":"Dostoevsky, Fyodor","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Brothers Karamazov","a":"Dostoevsky, Fyodor","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Restaurant at the End of the Universe","a":"Adams, Douglas","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Life the Universe and Everything","a":"Adams, Douglas","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"So Long and Thanks for all the Fish","a":"Adams, Douglas","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Half Has Never Been Told","a":"Baptist, Edward","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Propaganda","a":"Bernays, Edward","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Flatland","a":"Abbott, Edwin","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Origin of Capitalism","a":"Wood, Ellen Meiksins","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Peasant-Citizen and Slave","a":"Wood, Ellen Meiksins","g":"Non-Fiction","s":"History","y":"Paperback","k":false},
+{"t":"The Contested Plains","a":"West, Elliot","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Short History of the Cahiers du Cinema","a":"Bickerton, Emily","g":"Non-Fiction","s":"Film","y":"Paperback","k":false},
+{"t":"A Fatal Thing Happened on the Way to the Forum","a":"Southon, Emma","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"How to Be an Anticapitalist in the Twenty-First Century","a":"Wright, Erik Olin","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"A Lesson Before Dying","a":"Gaines, Ernest","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Book of Disquiet","a":"Pessoa, Fernando","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Good Man is Hard to Find","a":"O'Connor, Flannery","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Four Novels of the 1960s","a":"Dick, Philip K.","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Social Studies","a":"Lebowitz, Fran","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Citizens, Experts, and the Environment","a":"Fischer, Frank","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Metamorphosis and other stories","a":"Kafka, Franz","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Complete Stories","a":"Kafka, Franz","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The General in his Labyrinth","a":"García Márquez, Gabriel","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Love in the Time of Cholera","a":"García Márquez, Gabriel","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"100 Years of Solitude","a":"García Márquez, Gabriel","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Coming up for Air","a":"Orwell, George","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Burmese Days","a":"Orwell, George","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"1984","a":"Orwell, George","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Animal Farm","a":"Orwell, George","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Brief and Frightening Reign of Phil","a":"Saunders, George","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Accursed Share","a":"Bataille, Georges","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Red Skin White Masks","a":"Coulthard, Glen","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Leopard","a":"Lampedusa, Giuseppe Tomasi di","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Federalist","a":"Hamilton, Jay, Madison","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"To Kill a Mockingbird","a":"Lee, Harper","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"1Q84","a":"Murakami, Haruki","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Norwegian Wood","a":"Murakami, Haruki","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Wind-Up Bird Chronicle","a":"Murakami, Haruki","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Bridget Jones' Diary","a":"Fielding, Helen","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Black Spring","a":"Miller, Henry","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Air Conditioned Nightmare","a":"Miller, Henry","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Stand Still like the Hummingbird","a":"Miller, Henry","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Tropic of Capricorn","a":"Miller, Henry","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Tropic of Cancer","a":"Miller, Henry","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Sexus","a":"Miller, Henry","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"One-Dimensional Man","a":"Marcuse, Herbert","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Negations","a":"Marcuse, Herbert","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Histories","a":"Herodotus","g":"Non-Fiction","s":"History","y":"Paperback","k":false},
+{"t":"The Iliad","a":"Homer","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Odyssey","a":"Homer","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Iliad","a":"Homer","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Producers Parasites Patriots","a":"Hosang and Lowndes","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Shape of Spirituality","a":"Houtman and Watts","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Call of Cthulhu and Other Weird Stories","a":"Lovecraft, H.P.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Gun Seller","a":"Laurie, Hugh","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"James Bond collection","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"For Your Eyes Only","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Diamonds are Forever","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Spy who Loved Me","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"From Russia with Love","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Thunderball","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Live and Let Die","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"You Only Live Twice","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"On Her Majesty's Secret Service","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Goldfinger","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Moonraker","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Dr. No","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Casino Royale","a":"Fleming, Ian","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Thousands of Mirrors","a":"Penman, Ian","g":"Non-Fiction","s":"Film","y":"Paperback","k":false},
+{"t":"Foundation and Empire, Second Foundation","a":"Asimov, Isaac","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Shosha","a":"Singer, Isaac Bashevis","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Nonexistent Knight and the Cloven Viscount","a":"Calvino, Italo","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"If On a Winter's Night a Traveler","a":"Calvino, Italo","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Invisible Cities","a":"Calvino, Italo","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Italian Folktales","a":"Calvino, Italo","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Nine Stories","a":"Salinger, J.D.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Raise High the Roofbeam","a":"Salinger, J.D.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"On the Road","a":"Kerouac, Jack","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"G.W. Bush's Healthy Forests","a":"Vaughn, Jacqueline","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Politics of Literature","a":"Ranciere, Jacques","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"My Garden Book","a":"Kincaid, Jamaica","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Ulysses","a":"Joyce, James","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Double Indemnity","a":"Cain, James M.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Trees in Paradise","a":"Farmer, Jared","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"How Fascism Works","a":"Stanley, Jason","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Catcher in the Rye","a":"Salinger, J.D.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Can't Stop Won't Stop","a":"Chang, Jeff","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Annihilation","a":"VanderMeer, Jeff","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Surviving Genocide","a":"Ostler, Jeffrey","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Walled Life","a":"Stuemer, Jenny","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Painted Bird","a":"Kosinski, Jerzy","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Waiting for the Barbarians","a":"Coetzee, J.M.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Disgrace","a":"Coetzee, J.M.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Elizabeth Costello","a":"Coetzee, J.M.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Transit of Empire","a":"Byrd, Jodi A.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Abolition of White Democracy","a":"Olson, Joel","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Wapshot Chronicles","a":"Cheever, John","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Bullet Park","a":"Cheever, John","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"To Kill the King","a":"Farmer, John David","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Politics of the Earth","a":"Dryzek, John","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The French Lieutenant's Woman","a":"Fowles, John","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Forests Forever","a":"Berger, John J.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Confederacy of Dunces","a":"Toole, John Kennedy","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Nausea","a":"Sartre, Jean-Paul","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Six Amendments","a":"Stevens, John Paul","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Travels with Charley","a":"Steinbeck, John","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Grapes of Wrath","a":"Steinbeck, John","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Toward the End of Time","a":"Updike, John","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Fortress of Solitude","a":"Lethem, Jonathan","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Corrections","a":"Franzen, Jonathan","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Everything is Illuminated","a":"Foer, Jonathan Safran","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Collected Fictions","a":"Borges, Jorge Luis","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Catch-22","a":"Heller, Joseph","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Making the Bible Belt","a":"Locke, Joseph L.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Carmilla","a":"Le Fanu, Joseph Sheridan","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Atomic Days","a":"Frank, Joshua","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Pedro Paramo","a":"Rulfo, Juan","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Great Transformation","a":"Polanyi, Karl","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Rebel Girl","a":"Hanna, Kathleen","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"One Flew over the Cuckoo's Nest","a":"Kesey, Ken","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"One Nation Underground","a":"Rose, Kenneth","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Personal Matter","a":"Oe, Kenzaburo","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Third Space of Sovereignty","a":"Bruyneel, Kevin","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Green Mars","a":"Robinson, Kim Stanley","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Structure of World History","a":"Karatani, Kojin","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Mutual Aid","a":"Kropotkin, Peter","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Slapstick","a":"Vonnegut, Kurt","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Slaughterhouse Five","a":"Vonnegut, Kurt","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Birdpedia","a":"Lehey","g":"Reference","s":"","y":"Hardback","k":false},
+{"t":"Prophets of Deceit","a":"Lowenthal, Leo","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Complete Works of Lewis Carroll","a":"Carroll, Lewis","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Ugly Freedoms","a":"Anker, Libby","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Tracks","a":"Erdrich, Louise","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Zoot Suit and other Plays","a":"Valdez, Luis","g":"Plays","s":"","y":"Paperback","k":false},
+{"t":"Swann's Way","a":"Proust, Marcel","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Understanding Media","a":"McLuhan, Marshall","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Seeing Silicon Valley","a":"Meehan, Mary Beth and Turner, Fred","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Frankenstein","a":"Shelley, Mary","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Climate Change as Class War","a":"Huber, Matthew","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Let Them Eat Carbon","a":"Sinclair, Matthew","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Pollution is Colonialism","a":"Liboiron, Max","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Protestant Ethic and the Spirit of Capitalism","a":"Weber, Max","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Dissent and the Supreme Court","a":"Urofsky, Melvin","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Our Band Could Be Your Life","a":"Azerrad, Michael","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Yiddish Policeman's Union","a":"Chabon, Michael","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Amazing Adventures of Kavalier and Clay","a":"Chabon, Michael","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Collection of Stories","a":"Chabon, Michael","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Werewolves in Their Youth","a":"Chaon, Michael","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Multitude","a":"Hardt, Michael and Negri, Antonio","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Zionism: A Very Short Introduction","a":"Stanislavski, Michael","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Discipline and Punish","a":"Foucault, Michel","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Blood and Debt","a":"Centeno, Miguel Angel","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Master and Margarita","a":"Bulgakov, Mikhail","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Unbearable Lightness of Being","a":"Kundera, Milan","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Book of Laughter and Forgetting","a":"Kundera, Milan","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Immortality","a":"Kundera, Milan","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Mark my Words: Native women mapping our nations","a":"Goeman, Mishuana","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Count Magnus and other Ghost Stories","a":"James, M.R.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Doppelganger","a":"Klein, Naomi","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Futilitarianism","a":"Ballelly, Neil","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"American Gods","a":"Gaiman, Neil","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Good Omens","a":"Gaiman, Neil and Pratchett, Terry","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Standing with Standing Rock","a":"Estes, Nick and Dhillon, Jaskarin","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"High Fidelity","a":"Hornby, Nick","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Silent Witnesses","a":"McCrery, Nigel","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Dead Souls","a":"Gogol, Nikolai","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Complete Shorter Fiction","a":"Wilde, Oscar","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"De Profundis","a":"Wilde, Oscar","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Picture of Dorian Gray","a":"Wilde, Oscar","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Importance of Being Earnest and other plays","a":"Wilde, Oscar","g":"Plays","s":"","y":"Paperback","k":false},
+{"t":"The Poetry of Pablo Neruda","a":"Neruda, Pablo","g":"Poetry","s":"","y":"Paperback","k":false},
+{"t":"Sex is as Sex Does","a":"Currah, Paisley","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Politics of the Governed","a":"Chatterjee, Partha","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Black Feminist Thought","a":"Collins, Patricia Hill","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Before France and Germany","a":"Geary, Patrick J.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Music of Chance","a":"Auster, Paul","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Travels in the Scriptorium","a":"Auster, Paul","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Agrarian Vision","a":"Thompson, Paul","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Grey Ecology","a":"Virilio, Paul","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Speed and Politics","a":"Virilio, Paul","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Dictionary of Critical Theory","a":"Penguin Books","g":"Reference","s":"","y":"Paperback","k":false},
+{"t":"Through the Eye of a Needle","a":"Brown, Peter","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Environmentalism of the Rich","a":"Dauvergne, Peter","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Sagebrush Collaboration","a":"Walker, Peter","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Scanner Darkly","a":"Dick, Philip K.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Do Androids Dream of Electric Sheep?","a":"Dick, Philip K.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Simulacra","a":"Dick, Philip K.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Young Girls Handbook of Good Manners","a":"Louis, Pierre","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Jewish Folktales","a":"Sadeh, Pinhas","g":"Reference","s":"","y":"Paperback","k":false},
+{"t":"Conspiracy Theories","a":"Cassam, Quassim","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Cutting Corporate Welfare","a":"Nader, Ralph","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Machineries of Joy","a":"Bradbury, Ray","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"I Sing the Body Electric","a":"Bradbury, Ray","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Fahrenheit 451","a":"Bradbury, Ray","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Pleasure to Burn","a":"Bradbury, Ray","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"What We Talk About When We Talk About Love","a":"Carver, Raymond","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Revenge of the Lawn","a":"Brautigan, Richard","g":"Poetry","s":"","y":"Paperback","k":false},
+{"t":"The Color of the Law","a":"Rothstein, Richard","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Native Son","a":"Wright, Richard","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Great War for Civilization","a":"Fisk, Robert","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Poetry of Robert Frost","a":"Frost, Robert","g":"Poetry","s":"","y":"Hardback","k":false},
+{"t":"The Moon is a Harsh Mistress","a":"Heinlein, Robert","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Green Hills of Earth","a":"Heinlein, Robert","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Past through Tomorrow","a":"Heinlein, Robert","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Theft is Property","a":"Nichols, Robert","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Savage Detectives","a":"Bolano, Roberto","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"By Night in Chile","a":"Bolano, Roberto","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Alone","a":"McKuen, Rod","g":"Poetry","s":"","y":"Hardback","k":false},
+{"t":"In Someone's Shadow","a":"McKuen, Rod","g":"Poetry","s":"","y":"Hardback","k":false},
+{"t":"Lonesome Cities","a":"McKuen, Rod","g":"Poetry","s":"","y":"Hardback","k":false},
+{"t":"Mythologies","a":"Barthes, Roland","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Chill","a":"MacDonald, Ross","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Against the American Dream","a":"Harrison, Russell","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Midnight's Children","a":"Rushdie, Salman","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Satanic Verses","a":"Rushdie, Salman","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Nature of California","a":"Wald, Sarah D.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Beginning and End of Rape","a":"Deer, Sarah","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Tempest","a":"Shakespeare","g":"Plays","s":"","y":"Paperback","k":false},
+{"t":"Macbeth","a":"Shakespeare","g":"Plays","s":"","y":"Paperback","k":false},
+{"t":"Measure for Measure","a":"Shakespeare","g":"Plays","s":"","y":"Paperback","k":false},
+{"t":"Twelfth Night","a":"Shakespeare","g":"Plays","s":"","y":"Paperback","k":false},
+{"t":"Othello","a":"Shakespeare","g":"Plays","s":"","y":"Paperback","k":false},
+{"t":"A Light in the Attic","a":"Silverstein, Shel","g":"Poetry","s":"","y":"Hardback","k":false},
+{"t":"Where the Sidewalk Ends","a":"Silverstein, Shel","g":"Poetry","s":"","y":"Hardback","k":false},
+{"t":"Politics and Vision","a":"Wolin, Sheldon","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Reservation Blues","a":"Alexie, Sherman","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Theory of the Gimmick","a":"Ngai, Sianne","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"In Defense of Lost Causes","a":"Zizek, Slavoj","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Elektra and other Plays","a":"Sophocles","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Theban Plays","a":"Sophocles","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Critical Theory: A Very Short Introduction","a":"Bronner, Stephen Eric","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Drawing of the Three","a":"King, Stephen","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Gunslinger","a":"King, Stephen","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"America's Fires","a":"Pyne, Stephen","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Grand Hotel Abyss","a":"Jeffries, Stuart","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Great Divide","a":"Terkel, Studs","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Roadside Picnic","a":"Strugatsky, Arkady and Strugatsky, Boris","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Ariel","a":"Plath, Sylvia","g":"Poetry","s":"","y":"Paperback","k":false},
+{"t":"Between the World and Me","a":"Coates, Ta-nehisi","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Mumbai New York Scranton","a":"Shopsin, Tamara","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Gravity's Rainbow","a":"Pynchon, Thomas","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Inherent Vice","a":"Pynchon, Thomas","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Vineland","a":"Pynchon, Thomas","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Theory of the Leisure Class","a":"Veblen, Thorstein","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"History of the Peloponnesian War","a":"Thucydides","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Forest Guardians, Forest Destroyers","a":"Forsyth, Tim and Walker, Andrew","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Rider","a":"Krabbe, Tim","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Screens of Power","a":"Luke, Timothy","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Hobbit","a":"Tolkien, J.R.R.","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Fellowship of the Ring","a":"Tolkien, J.R.R.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Two Towers","a":"Tolkien, J.R.R.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Return of the King","a":"Tolkien, J.R.R.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Even Cowgirls get the Blues","a":"Robbins, Tom","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Jitterbug Perfume","a":"Robbins, Tom","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Electric Kool-Aid Acid Test","a":"Wolfe, Tom","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Beloved","a":"Morrison, Toni","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Beowulf","a":"Trans. Burton Raffel; Signet Classics","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Other Voices, Other Rooms","a":"Capote, Truman","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Jungle","a":"Sinclair, Upton","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Dispossessed","a":"LeGuin, Ursula","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Unreal and the Real","a":"LeGuin, Ursula","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"State and Revolution","a":"Lenin, V.I.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Essential Works of Lenin","a":"Lenin, V.I.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Jakarta Method","a":"Bevins, Vincent","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"God is Red","a":"Deloria Jr., Vine","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Tribes, Trees, and Constitutional Tribulations","a":"Deloria Jr., Vine and Wilkins, David E.","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Haunted House and other stories","a":"Woolf, Virginia","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Invitation to a Beheading","a":"Nabokov, Vladimir","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Lolita","a":"Nabokov, Vladimir","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Transparent Things","a":"Nabokov, Vladimir","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Illuminations","a":"Benjamin, Walter","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"On the Genealogy of Morals and Ecce Homo","a":"Nietzsche, Friedrich","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Undoing the Demos","a":"Brown, Wendy","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"As I Lay Dying","a":"Faulkner, William","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Sound and the Fury","a":"Faulkner, William","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Difference Engine","a":"Gibson, William","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Neuromancer","a":"Gibson, William","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Princess Bride","a":"Goldman, William","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Snow Country","a":"Kawabata, Yasunari","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"We","a":"Zamyatin, Yevgeny","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Smart Wife","a":"Strengers, Yolanda and Kennedy, Jenny","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"White Teeth","a":"Smith, Zadie","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Siddhartha","a":"Hesse, Hermann","g":"Fiction","s":"","y":"","k":false},
+{"t":"Narcissus and Goldmund","a":"Hesse, Hermann","g":"Fiction","s":"","y":"","k":false},
+{"t":"Journey to the East","a":"Hesse, Hermann","g":"Fiction","s":"","y":"","k":false},
+{"t":"Rosshalde","a":"Hesse, Hermann","g":"Fiction","s":"","y":"","k":false},
+{"t":"Demian","a":"Hesse, Hermann","g":"Fiction","s":"","y":"","k":false},
+{"t":"Beneath the Wheel","a":"Hesse, Hermann","g":"Fiction","s":"","y":"","k":false},
+{"t":"Magister Ludi","a":"Hesse, Hermann","g":"Fiction","s":"","y":"","k":false},
+{"t":"Peter Camenzind","a":"Hesse, Hermann","g":"Fiction","s":"","y":"","k":false},
+{"t":"Peter Camenzind","a":"Hesse, Hermann","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Steppenwolf","a":"Hesse, Hermann","g":"Fiction","s":"","y":"","k":false},
+{"t":"Official Rules of Card Games","a":"","g":"Reference","s":"","y":"Paperback","k":false},
+{"t":"Chicago Manual of Style 16 Ed","a":"","g":"Reference","s":"","y":"Hardback","k":false},
+{"t":"Fowler's Modern English Usage","a":"Fowler, H.W.","g":"Reference","s":"","y":"Hardback","k":false},
+{"t":"McSweeney's 35","a":"","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Robert's Rules of Order 12th Ed","a":"Robert, Henry M.","g":"Reference","s":"","y":"Paperback","k":false},
+{"t":"The Vampyre and Other Tales of the Macabre","a":"Polidori, John","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Ultramarine","a":"Navarro, Mariette","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Graph Theory in America","a":"Wilson, Watkins, and Parks","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Harlem Shuffle","a":"Whitehead, Colson","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"D.V.","a":"Vreeland, Diana","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Greek Myths","a":"Graves, Robert","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Collected Poems","a":"Auden, W.H.","g":"Poetry","s":"","y":"Paperback","k":false},
+{"t":"Hitler's Monsters","a":"Kurlander, Eric","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Being Jewish after the Destruction of Gaza","a":"Beinart, Peter","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Interior Chinatown","a":"Yu, Charles","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"My Affair with Arthouse Cinema","a":"Lopate, Phillip","g":"Non-Fiction","s":"Film","y":"Paperback","k":false},
+{"t":"Culture in Nazi Germany","a":"Kater, Michael","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Furnishing Fascism","a":"Galan, Ignacio","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Whole Earth Field Guide","a":"Maniaque-Benton, Gaglio","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Ultimate Sashiko Sourcebook","a":"Briscoe, Susan","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Data Modeling Essentials","a":"Simsion, Witt","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Winter of our Discontent","a":"Steinbeck, John","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Spectre of Alexander Wolf","a":"Gazdanov, Gaito","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Let Me Tell You What I Mean","a":"Didion, Joan","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Technocrats of the Imagination","a":"Beck and Bishop","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Delta of Venus","a":"Nin, Anais","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Worker's Tales","a":"Rosen, Michael","g":"Fiction","s":"","y":"Paperback","k":true},
+{"t":"The Message","a":"Coates, Ta-Nehisi","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Film as a Subversive Art","a":"Vogel, Amos","g":"Non-Fiction","s":"Film","y":"Hardback","k":false},
+{"t":"Tales of Moonlight and Rain","a":"Akinari, Ueda","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Slouching Towards Bethlehem","a":"Didion, Joan","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Slow Days, Fast Company","a":"Babitz, Eve","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Hunting Gun","a":"Inoue, Yasushi","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Vanity Fair","a":"Thackeray, W.M.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Starship Troopers","a":"Heinlein, Robert","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Computerworld","a":"Van Vogt, A.E.","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Rumor about the Jews","a":"Bronner, Stephen Eric","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Sibley Field Guide to Birds of Western North America","a":"Sibley, David Allen","g":"Reference","s":"","y":"Cloth","k":false},
+{"t":"Silence","a":"Endo, Shusaku","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Lizard Music","a":"Pinkwater, Daniel","g":"Fiction","s":"","y":"Paperback","k":true},
+{"t":"Art Comes From Art","a":"Thiebaud, Wayne","g":"Non-Fiction","s":"Art","y":"Hardback","k":false},
+{"t":"Leap Before You Look","a":"Molesworth, Helen","g":"Non-Fiction","s":"Art","y":"Hardback","k":false},
+{"t":"The Books of Jacob","a":"Tokarczuk, Olga","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Magic Mountain","a":"Mann, Thomas","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Honey on the Page","a":"Udel, Miriam","g":"Fiction","s":"","y":"Hardback","k":true},
+{"t":"East of Eden","a":"Steinbeck, John","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Doyle Lane: Weed Pots","a":"David Kordansky Gallery","g":"Non-Fiction","s":"Art","y":"Paperback","k":false},
+{"t":"The Plague","a":"Camus, Albert","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Darkness at Noon","a":"Koestler, Arthur","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Lottery and Other Stories","a":"Jackson, Shirley","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Berlin Alexanderplatz","a":"Doblin, Alfred","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Moby Dick","a":"Melville, Herman","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Folk-Tales of the Coast Salish","a":"Adamson, Thelma","g":"Fiction","s":"History","y":"Paperback","k":true},
+{"t":"The Long Way to a Small, Angry Planet","a":"Chambers, Becky","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Stories for Children","a":"Bashevis Singer, Isaac","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Tales of Militant Chemistry","a":"Lovejoy, Alice","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Picnic at Hanging Rock","a":"Lindsay, Joan","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Nightwood","a":"Barnes, Djuna","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Small Place","a":"Kincaid, Jamaica","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Nineteenth-Century Individualism and the Market Economy","a":"Plotica, Luke Phillip","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Missing Piece","a":"Silverstein, Shel","g":"Poetry","s":"","y":"Hardback","k":true},
+{"t":"The Jewish Deli","a":"Nadler, Ben","g":"Reference","s":"","y":"Hardback","k":false},
+{"t":"How to Talk to Kids about Anything","a":"Silverman","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Woman and Nature","a":"Griffin, Susan","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Comet in Moominland","a":"Jansson, Tove","g":"Fiction","s":"","y":"Hardback","k":true},
+{"t":"Moominsummer Madness","a":"Jansson, Tove","g":"Fiction","s":"","y":"Hardback","k":true},
+{"t":"Emil and the Detectives","a":"Kästner, Erich","g":"Fiction","s":"","y":"Hardback","k":true},
+{"t":"Tales from Moominvalley","a":"Jansson, Tove","g":"Fiction","s":"","y":"Paperback","k":true},
+{"t":"Russian Fairy Tales","a":"Avery, Gillian","g":"Fiction","s":"","y":"Hardback","k":true},
+{"t":"Pedro Paramo","a":"Rulfo, Juan","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Spectrum: Heritage Patterns and Colours","a":"Thames and Hudson","g":"Reference","s":"Art","y":"Paperback","k":false},
+{"t":"A Spy in the House of Love","a":"Nin, Anais","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Beauties","a":"Chekhov, Anton","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Dona Barbara","a":"Gallegos, Romulo","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"I'm with the Band","a":"Des Barres, Pamela","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Haunted Land","a":"Rosenberg, Tina","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"A Question of Color","a":"Meyerowitz, Joel","g":"Non-Fiction","s":"Art","y":"Paperback","k":false},
+{"t":"Consider the Oyster","a":"Fisher, MFK","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Solidarity","a":"Hunt-Hendrix and Taylor","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Revolutionary Yiddishland","a":"Brossat and Klingberg","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Paris Notebooks","a":"Gallant, Mavis","g":"Non-Fiction","s":"Biography","y":"Paperback","k":false},
+{"t":"It Can't Happen Here","a":"Lewis, Sinclair","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Sculpting in Time","a":"Tarkovsky, Andrei","g":"Non-Fiction","s":"Film","y":"Paperback","k":false},
+{"t":"Braiding Sweetgrass","a":"Kimmerer, Robin Wall","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Snow Ghost","a":"Various","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"An Outline of Esoteric Science","a":"Steiner, Rudolf","g":"Fiction","s":"History","y":"Paperback","k":false},
+{"t":"The Concise Oxford Dictionary of Art & Artists","a":"Chilvers, Ian","g":"Reference","s":"","y":"Paperback","k":false},
+{"t":"Middlemarch","a":"Eliot, George","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"King Richard II","a":"Shakespeare, William","g":"Plays","s":"","y":"Paperback","k":false},
+{"t":"The Arcana of Reproduction","a":"Fortunati, Leopoldina","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Tablets Shattered","a":"Leifer, Joshua","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"All Fours","a":"July, Miranda","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Life: A User's Manual","a":"Perec, Jacques","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"How to Cook a Wolf","a":"Fisher, MFK","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Their Eyes Were Watching God","a":"Neale Hurston, Zora","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Martin Eden","a":"London, Jack","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Life of Isamu Noguchi","a":"Duus, Masayo","g":"Non-Fiction","s":"Biography","y":"Paperback","k":false},
+{"t":"Alexander Calder","a":"Baal-Teshuva, Jacob","g":"Non-Fiction","s":"Art","y":"Paperback","k":false},
+{"t":"Black Ivy","a":"Jules and Marsh","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"An Introduction to General Systems Thinking","a":"Weinberg, Gerald M.","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Our Enemies in Blue","a":"Williams, Kristian","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Edith Heath: Philosophies","a":"Volland and Marino","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Recognitions","a":"Gaddis, William","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Battle of Versailles","a":"Givhan, Robin","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Ametora","a":"Marx, David","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Holidays in Soviet Sanatoriums","a":"","g":"Non-Fiction","s":"Art","y":"Hardback","k":false},
+{"t":"The Flivver King","a":"Sinclair, Upton","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Lawn People","a":"Robbins, Paul","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"American Green","a":"Steinberg, Ted","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Philosophy of Mathematics: Structure and Ontology","a":"Shapiro, Stewart","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Humane","a":"Moyn, Samuel","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Fear and Loathing in America","a":"Thompson, Hunter","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Nonexistent Knight, The Cloven Viscount","a":"Calvino, Italo","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Cathedral","a":"Carver, Raymond","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Disorder of Things","a":"Dupre, John","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Billy Budd, Bartelby, and Other Stories","a":"Melville, Herman","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Dune","a":"Herbert, Frank","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Eve's Hollywood","a":"Babitz, Eve","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Loves of My Life","a":"White, Edmund","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"How Propaganda Works","a":"Stanley, Jason","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Broken Dice","a":"Ekeland, Ivar","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Dawn of Everything","a":"Graeber and Wengrow","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Hell's Angels","a":"Thompson, Hunter","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Just Kids","a":"Smith, Patti","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Against the Day","a":"Pynchon, Thomas","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Great Cowboy Strike","a":"Lause, Mark","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Creating Country Music","a":"Peterson, Richard","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Saigon, Illinois","a":"Hoover, Paul","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Last Good Kiss","a":"Crumley, James","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Making Sense of the Troubles","a":"McKittrick and McVea","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Fear and Loathing in Las Vegas","a":"Thompson, Hunter","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Fear and Loathing on the Campaign Trail '72","a":"Thompson, Hunter","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Democracy in America","a":"Tocqueville, Alexis de","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Right Stuff","a":"Wolfe, Tom","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Mismeasure of a Man","a":"Gould, Stephen Jay","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Homage to Catalonia","a":"Orwell, George","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Galton Case","a":"MacDonald, Ross","g":"Fiction","s":"Noir","y":"Paperback","k":false},
+{"t":"Sleeping Beauty","a":"MacDonald, Ross","g":"Fiction","s":"Noir","y":"Paperback","k":false},
+{"t":"The Wycherly Woman","a":"MacDonald, Ross","g":"Fiction","s":"Noir","y":"Paperback","k":false},
+{"t":"Babbitt","a":"Lewis, Sinclair","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Martian Chronicles","a":"Bradbury, Ray","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Handbook of the Whitney Collection","a":"","g":"Reference","s":"Art","y":"Paperback","k":false},
+{"t":"Quantum Non-Locality and Relativity","a":"Maudlin, Tim","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Measure of Her Powers","a":"Fisher, MFK","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Uncivil War","a":"Bennett, Huw","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Radical Embodied Cognitive Science","a":"Chemero, Anthony","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Gentlemen of the Woods","a":"Brown, Willa Hammitt","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"Nicholas Ray: An American Journey","a":"Eisenschitz, Bernard","g":"Non-Fiction","s":"Biography, Film","y":"Paperback","k":false},
+{"t":"Furious Minds","a":"Field, Laura","g":"Non-Fiction","s":"","y":"Hardback","k":false},
+{"t":"The Conquest of Ruins","a":"Hell, Julia","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Life with Picasso","a":"Gilot and Lake","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Rage of Replacement","a":"Feola, Michael","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"Pierre, Israel Potter, The Piazza Tales, The Confidence-Man","a":"Melville, Herman","g":"Fiction","s":"","y":"Hardback","k":false},
+{"t":"Thinking about Mathematics","a":"Shapiro, Stewart","g":"Non-Fiction","s":"","y":"Paperback","k":false},
+{"t":"The Empusium","a":"Tokarczuk, Olga","g":"Fiction","s":"","y":"Paperback","k":false},
+{"t":"Jacob Lawrence: The Migration Series","a":"Dickermann and Smithgall","g":"Non-Fiction","s":"Art","y":"Hardback","k":false}
+],
+record: [
+{"a":"Adderley, Cannonball","t":"Somethin' Else","o":true},
+{"a":"Aerosmith","t":"Aerosmith","o":true},
+{"a":"Ahmad Jamal Trio, The","t":"The Awakening","o":true},
+{"a":"Alexander, Harold","t":"Sunshine Man","o":true},
+{"a":"Allman Brothers Band, The","t":"Live At Fillmore East","o":true},
+{"a":"Animals, The","t":"The Best of the Animals","o":true},
+{"a":"Animals, The","t":"House of the Rising Sun","o":true},
+{"a":"Arcade Fire","t":"Neon Bible","o":true},
+{"a":"Armstrong, Louis","t":"Here's Louis Armstrong","o":true},
+{"a":"Astatke, Mulatu","t":"The Story of Ethio Jazz 1965-1975","o":true},
+{"a":"Axelrod, David","t":"Song of Innocence","o":true},
+{"a":"Ayers, Roy","t":"Daddy Bug","o":true},
+{"a":"Ayler, Albert","t":"Music is the healing force of the universe","o":true},
+{"a":"Ayler, Albert","t":"New Grass","o":true},
+{"a":"Ayler, Albert","t":"the last album","o":true},
+{"a":"Ayler, Albert","t":"Love Cry","o":true},
+{"a":"B-52s, The","t":"B-52s","o":true},
+{"a":"B-52s, The","t":"Wild Planet","o":true},
+{"a":"Bad Brains","t":"Live","o":true},
+{"a":"Barretto, Ray","t":"Barretto Power","o":true},
+{"a":"Basie, Count","t":"Broadway Basie's Way","o":true},
+{"a":"Basie, Count","t":"Basie Jam","o":true},
+{"a":"Beatles, The","t":"The Early Beatles","o":true},
+{"a":"Beatles, The","t":"Beatles VI","o":true},
+{"a":"Beatles, The","t":"Help!","o":true},
+{"a":"Beatles, The","t":"White Album","o":true},
+{"a":"Beatles, The","t":"Meet the Beatles","o":true},
+{"a":"Beatles, The","t":"Sgt. Pepper's Lonely Hearts Club Band","o":true},
+{"a":"Beatles, The","t":"Magical Mystery Tour","o":true},
+{"a":"Beatles, The","t":"Abbey Road","o":true},
+{"a":"Beatles, The","t":"Revolver","o":true},
+{"a":"Beatles, The","t":"The Beatles Second Album","o":true},
+{"a":"Beatles, The","t":"Yesterday and Today","o":true},
+{"a":"Beatles, The","t":"A Hard Day's Night","o":true},
+{"a":"Beatles, The","t":"Rubber Soul","o":true},
+{"a":"Beatles, The","t":"Let it Be","o":true},
+{"a":"Beatles, The","t":"1962-1966","o":true},
+{"a":"Beatles, The","t":"1967-1970","o":true},
+{"a":"Beatles, The","t":"Beatles '65","o":true},
+{"a":"Belle and Sebastian","t":"The Boy with the Arab Strap","o":true},
+{"a":"Benson, George","t":"It's Uptown with the George Benson Quintet","o":true},
+{"a":"Berry, Chuck","t":"Chuck Berry's Golden Hits","o":true},
+{"a":"Berry, Chuck","t":"Johnny B. Goode","o":true},
+{"a":"Berry, Chuck","t":"The London Chuck Berry Sessions","o":true},
+{"a":"Big Black","t":"Songs about Fucking","o":true},
+{"a":"Big Brother and the Holding Company","t":"Big Brother and the Holding Company","o":true},
+{"a":"Big Brother and the Holding Company","t":"Cheap Thrills","o":true},
+{"a":"Big Business","t":"Mind the Drift","o":true},
+{"a":"Big Star","t":"#1 Record","o":true},
+{"a":"Billie, Holiday","t":"Billie, Ella, Lena, Sarah","o":true},
+{"a":"Black Flag","t":"Damaged","o":true},
+{"a":"Black Keys, The","t":"Rubber Factory","o":true},
+{"a":"Black Keys, The","t":"Brothers","o":true},
+{"a":"Black Sabbath","t":"Vol. 4","o":true},
+{"a":"Black Sabbath","t":"Black Sabbath","o":true},
+{"a":"Black Sabbath","t":"Paranoid","o":true},
+{"a":"Black Sabbath","t":"Master of Reality","o":true},
+{"a":"Black Sabbath","t":"Sabbath, Bloody Sabbath","o":true},
+{"a":"Blackbyrds, The","t":"City Life","o":true},
+{"a":"Blakey, Art","t":"Moanin","o":true},
+{"a":"Blakey, Art","t":"Roots and Herbs","o":true},
+{"a":"Blakey, Art","t":"Drum Suite","o":true},
+{"a":"Bon Iver","t":"For Emma, Forever Ago","o":true},
+{"a":"Booker T. and the MGs","t":"Doin' Our Thing","o":true},
+{"a":"Booker T. and the MGs","t":"Hip Hug Her","o":true},
+{"a":"Booker T. and the MGs","t":"Green Onions","o":true},
+{"a":"Booker T. and the MGs","t":"Melting Pot","o":true},
+{"a":"Booker T. and the MGs","t":"Soul Limbo","o":true},
+{"a":"Booker T. and the MGs","t":"McLemore Avenue","o":true},
+{"a":"Born Against","t":"9 Patriotic Hymns for Children","o":true},
+{"a":"Born Against","t":"The Rebel Sound of Shit and Failure","o":true},
+{"a":"Bowie, David","t":"Station to Station","o":true},
+{"a":"Bowie, David","t":"Diamond Dogs","o":true},
+{"a":"Bowie, David","t":"The Man Who Sold the World","o":true},
+{"a":"Bowie, David","t":"Hunky Dory","o":true},
+{"a":"Bowie, David","t":"Changes","o":true},
+{"a":"Bowie, David","t":"The Rise and Fall of Ziggy Stardust","o":true},
+{"a":"Bowie, David","t":"Space Odyssey","o":true},
+{"a":"Bowie, David","t":"Heroes","o":true},
+{"a":"Bowie, David","t":"Low","o":true},
+{"a":"Bowie, David","t":"Let's Dance","o":true},
+{"a":"Bowie, David","t":"Pin Ups","o":true},
+{"a":"Bowie, David","t":"David Bowie at the Tower Philadelphia","o":true},
+{"a":"Brown, James","t":"Get on the Good Foot","o":true},
+{"a":"Brown, James","t":"Sho is Funky Down Here","o":true},
+{"a":"Brown, James","t":"Live at the Apollo","o":true},
+{"a":"Brown, James","t":"Papa's got a Brand New Bag","o":true},
+{"a":"Brown, James","t":"Hell","o":true},
+{"a":"Brown, James","t":"I'm Real","o":true},
+{"a":"Brown, James","t":"Soul on Top","o":true},
+{"a":"Brown, James","t":"Revolution of the Mind","o":true},
+{"a":"Brown, James","t":"Gettin Down to It","o":true},
+{"a":"Brown, James","t":"Reality","o":true},
+{"a":"Brown, James","t":"I Got the Feeling","o":true},
+{"a":"Brown, James","t":"Raw Soul","o":true},
+{"a":"Brown, James","t":"Say it Loud","o":true},
+{"a":"Brown, James","t":"Pure Dynamite","o":true},
+{"a":"Brown, James","t":"It's a Mother","o":true},
+{"a":"Brown, James","t":"Get Up Offa That Thing","o":true},
+{"a":"Brown, James","t":"Sex Machine","o":true},
+{"a":"Brubeck, Dave","t":"Impressions of Eurasia","o":true},
+{"a":"Brubeck, Dave","t":"Impressions of the USA","o":true},
+{"a":"Brubeck, Dave","t":"Bravo! Brubeck","o":true},
+{"a":"Brubeck, Dave","t":"Time Further Out","o":true},
+{"a":"Brubeck, Dave","t":"Light in the Wilderness","o":true},
+{"a":"Brubeck, Dave","t":"Time Out","o":true},
+{"a":"Burnside, R.L.","t":"First Recordings","o":true},
+{"a":"Burnside, R.L.","t":"Burnside on Burnside","o":true},
+{"a":"Burnside, R.L.","t":"Too Bad","o":true},
+{"a":"Burnside, R.L.","t":"Come on in","o":true},
+{"a":"Burrell, Kenny","t":"Midnight Blue","o":true},
+{"a":"Burrell, Kenny","t":"Kenny Burrell","o":true},
+{"a":"Buzzcocks","t":"Peel Sessions","o":true},
+{"a":"Byrd, Donald","t":"Black Byrd","o":false},
+{"a":"Byrd, Donald","t":"A New Perspective","o":true},
+{"a":"Byrd, Donald","t":"Street Lady","o":true},
+{"a":"Byrd, Donald","t":"Kofi","o":true},
+{"a":"Byrd, Donald","t":"Places and Spaces","o":true},
+{"a":"Byrd, Donald","t":"A New Perspective","o":true},
+{"a":"Byrd, Donald","t":"Ethiopian Knights","o":true},
+{"a":"Byrd, Donald","t":"Electric Byrd","o":true},
+{"a":"CAN","t":"Soundtracks","o":true},
+{"a":"Captain Beefheart","t":"Mirror Man","o":true},
+{"a":"Captain Beefheart","t":"Trout Mask Replica","o":true},
+{"a":"Captain Beefheart","t":"Safe as Milk","o":true},
+{"a":"Carissa's Weird","t":"Ugly but Honest: 1996-1997","o":true},
+{"a":"Cash, Johnny","t":"At San Quentin","o":true},
+{"a":"Cash, Johnny","t":"I'm Johnny Cash","o":true},
+{"a":"Cash, Johnny","t":"Orange Blossom Special","o":true},
+{"a":"Charles, Ray","t":"The Blues featuring Ray Charles","o":true},
+{"a":"Charles, Ray","t":"The Tender side of Ray Charles","o":true},
+{"a":"Charles, Ray","t":"Crying Time","o":true},
+{"a":"Charles, Ray","t":"Greatest Hits","o":true},
+{"a":"Chestnutt, Vic","t":"At the Cut","o":true},
+{"a":"Clark, Sonny","t":"Sonny's Crib","o":true},
+{"a":"Clark, Sonny","t":"Cool Struttin","o":true},
+{"a":"Clark, Sonny","t":"Dial \"S\" for Sonny","o":true},
+{"a":"Clash, The","t":"Combat Rock","o":true},
+{"a":"Clash, The","t":"London Calling","o":true},
+{"a":"Clash, The","t":"The Clash","o":true},
+{"a":"Clash, The","t":"Give 'em Enough Rope","o":true},
+{"a":"Clash, The","t":"Black Market Clash","o":true},
+{"a":"Cohen, Leonard","t":"Songs of Leonard Cohen","o":true},
+{"a":"Coleman, Ornette","t":"The Empty Foxhole","o":true},
+{"a":"Coleman, Ornette","t":"New York Is Now!","o":true},
+{"a":"Coleman, Ornette","t":"Love Call","o":true},
+{"a":"Coleman, Ornette","t":"The Shape of Jazz to Come","o":true},
+{"a":"Coltrane and Hartman","t":"Coltrane and Hartman","o":true},
+{"a":"Coltrane, Alice","t":"Ptah, the El Daoud","o":true},
+{"a":"Coltrane, Alice","t":"Journey in Satchidananda","o":true},
+{"a":"Coltrane, Alice","t":"Universal Consciousness","o":false},
+{"a":"Coltrane, Alice","t":"A Monastic Trio","o":true},
+{"a":"Coltrane, John","t":"A love Supreme","o":true},
+{"a":"Coltrane, John","t":"Blue Train","o":true},
+{"a":"Coltrane, John","t":"Plays the blues","o":true},
+{"a":"Coltrane, John","t":"Live at the Village Vanguard Again!","o":true},
+{"a":"Coltrane, John","t":"Coltrane","o":true},
+{"a":"Coltrane, John","t":"Soultrane","o":true},
+{"a":"Coltrane, John","t":"Giant Steps","o":true},
+{"a":"Coltrane, John","t":"His Greatest Years","o":true},
+{"a":"Coltrane, John and Hartman, Johnny","t":"John Coltrane and Johnny Hartman","o":true},
+{"a":"Conley, Arthur","t":"Soul Direction","o":true},
+{"a":"Crosby, Stills, Nash, and Young","t":"4 Way Street","o":true},
+{"a":"Davis, Miles","t":"Kind of blue","o":true},
+{"a":"Davis, Miles","t":"In a Silent Way","o":true},
+{"a":"Davis, Miles","t":"Milestones","o":false},
+{"a":"Davis, Miles","t":"A Tribute to Jack Johnson","o":false},
+{"a":"Davis, Miles","t":"Birth of the Cool","o":true},
+{"a":"Davis, Miles","t":"sketches of spain","o":true},
+{"a":"Davis, Miles","t":"Relaxin with the Miles Davis Quintet","o":true},
+{"a":"Davis, Miles","t":"Live Evil","o":false},
+{"a":"Davis, Miles","t":"At Fillmore","o":true},
+{"a":"Davis, Miles","t":"Bitches Brew","o":true},
+{"a":"Dead Moon","t":"In the Graveyard","o":true},
+{"a":"Death","t":"For the Whole World to See","o":true},
+{"a":"Demon Fuzz","t":"Afreaka!","o":true},
+{"a":"Dollar Brand","t":"Cape Town Fringe","o":true},
+{"a":"Dollar Brand","t":"Ode to Duke Ellington","o":true},
+{"a":"Dolphy, Eric","t":"Out to Lunch","o":true},
+{"a":"Dolphy, Eric","t":"Outward Bound","o":true},
+{"a":"Donaldson, Lou","t":"Mr. Shing-A-Ling","o":true},
+{"a":"Donaldson, Lou","t":"Say it Loud","o":true},
+{"a":"Donaldson, Lou","t":"Alligator Bogaloo","o":true},
+{"a":"Donaldson, Lou","t":"Blue Breakbeats","o":true},
+{"a":"Dorsey, Lee","t":"Holy Cow!","o":true},
+{"a":"Drake, Nick","t":"Pink Moon","o":true},
+{"a":"Drake, Nick","t":"Five Leaves Left","o":true},
+{"a":"Dylan, Bob","t":"The Times They are a-changin'","o":true},
+{"a":"Dylan, Bob","t":"Bob Dylan","o":true},
+{"a":"Dylan, Bob","t":"John Wesley Harding","o":true},
+{"a":"Dylan, Bob","t":"The Freewheelin' Bob Dylan","o":true},
+{"a":"Dylan, Bob","t":"New Morning","o":true},
+{"a":"Dylan, Bob","t":"Blonde on Blonde","o":true},
+{"a":"Dylan, Bob","t":"Highway 61 Revisited","o":true},
+{"a":"Dylan, Bob","t":"Bringing it all back Home","o":true},
+{"a":"Dylan, Bob","t":"Bob Dylan's Greatest Hits","o":true},
+{"a":"Dylan, Bob","t":"Nashville Skyline","o":true},
+{"a":"Dylan, Bob","t":"Hard Rain","o":true},
+{"a":"Earland, Charles","t":"Black Talk!","o":true},
+{"a":"Evans, Bill","t":"Trio 65","o":true},
+{"a":"Evans, Bill","t":"Conversations with Myself","o":true},
+{"a":"Evans, Bill","t":"Sunday at the Village Vanguard","o":true},
+{"a":"Evans, Bill","t":"Waltz for Debby","o":true},
+{"a":"Fitzgerald, Ella","t":"Sings Cole Porter","o":true},
+{"a":"Fitzgerald, Ella and Armstrong, Louis","t":"Ella and Louis","o":true},
+{"a":"Five Blind Boys, The","t":"Precious Memories -- A tribute to the late Archie Brown Lee","o":true},
+{"a":"Flack, Roberta","t":"Quiet Fire","o":true},
+{"a":"Foster, Ronnie","t":"Two Headed Freap","o":true},
+{"a":"Foster, Ronnie","t":"Sweet Revival","o":false},
+{"a":"Frank, Jackson C.","t":"Jackson C. Frank","o":true},
+{"a":"Fucked Up","t":"Hidden World","o":true},
+{"a":"Fucked Up","t":"Couple tracks","o":true},
+{"a":"Fucked Up","t":"Year of the Ox","o":true},
+{"a":"Fucked Up","t":"David Comes to Life","o":true},
+{"a":"Fucked Up","t":"The Chemistry of Common Life","o":true},
+{"a":"Funkadelic","t":"Maggot Brain","o":true},
+{"a":"Funkadelic","t":"Free Your Mind...And Your Ass Will Follow","o":true},
+{"a":"Funkadelic","t":"One Nation Under a Groove","o":true},
+{"a":"Funkadelic","t":"Funkadelic","o":true},
+{"a":"Funkadelic","t":"Cosmic Slop","o":true},
+{"a":"Funkadelic","t":"U.S. Music with Funkadelic","o":true},
+{"a":"Gang of Four","t":"Entertainment!","o":true},
+{"a":"Gardner, Don and Ford, Dee Dee","t":"Need Your Lovin'","o":true},
+{"a":"George Shearing Quintet, The","t":"Latin Rendezvous","o":true},
+{"a":"Getz, Stan","t":"Big Band Bossa Nova","o":true},
+{"a":"Getz, Stan","t":"Jazz Samba Encore!","o":true},
+{"a":"Getz, Stan and Byrd, Charlie","t":"Jazz Samba","o":true},
+{"a":"Getz, Stan and Evans, Bill","t":"Previously Unreleased Recordings","o":true},
+{"a":"Getz, Stan and Gilberto, Joao","t":"Getz and Gilberto","o":true},
+{"a":"Gillespie, Dizzy","t":"Afro","o":false},
+{"a":"Gordon, Dexter","t":"Go!","o":true},
+{"a":"Green, Al","t":"Belle","o":true},
+{"a":"Green, Al","t":"Call Me","o":true},
+{"a":"Green, Al","t":"Al Green","o":true},
+{"a":"Green, Al","t":"Let's Stay Together","o":true},
+{"a":"Green, Al","t":"I'm Still in Love with You","o":true},
+{"a":"Guaraldi, Vince","t":"Jazz Impressions of Black Orpheus","o":true},
+{"a":"Guaraldi, Vince","t":"Black Orpheus","o":true},
+{"a":"Hancock, Herbie","t":"Headhunters","o":true},
+{"a":"Hancock, Herbie","t":"Maiden Voyage","o":true},
+{"a":"Hancock, Herbie","t":"Empyrean Isles","o":true},
+{"a":"Hancock, Herbie","t":"Inventions and Dimensions","o":true},
+{"a":"Hancock, Herbie","t":"My Point of View","o":true},
+{"a":"Hancock, Herbie","t":"Takin off","o":true},
+{"a":"Hathaway, Donny","t":"Everything is Everything","o":true},
+{"a":"Hathaway, Donny","t":"Live","o":true},
+{"a":"Hayes, Isaac","t":"Groove-a-Thon","o":true},
+{"a":"Hayes, Isaac","t":"Black Moses","o":true},
+{"a":"Henderson, Joe","t":"Page One","o":true},
+{"a":"Henderson, Joe","t":"Power to the People","o":true},
+{"a":"Henderson, Joe and Coltrane, Alice","t":"Elements","o":true},
+{"a":"Hubbard, Freddie","t":"Backlash","o":true},
+{"a":"Hubbard, Freddie","t":"Red Clay","o":true},
+{"a":"Humphrey, Bobbi","t":"Blacks and Blues","o":true},
+{"a":"Humphrey, Bobbi","t":"Fancy Dancer","o":true},
+{"a":"Humphrey, Bobbi","t":"Dig This!","o":false},
+{"a":"Husker Du","t":"Zen Arcade","o":true},
+{"a":"Hutcherson, Bobby","t":"Montara","o":true},
+{"a":"Hutcherson, Bobby","t":"San Francisco","o":true},
+{"a":"Interpol","t":"Turn on the Bright Lights","o":true},
+{"a":"Iron and Wine","t":"Our Endless Numbered Days","o":true},
+{"a":"Isley Brothers, The","t":"Brother, Brother, Brother","o":true},
+{"a":"J Dilla","t":"Donuts","o":true},
+{"a":"Jackson, Melvin","t":"Funky Skull","o":true},
+{"a":"Jackson, Michael","t":"Off The Wall","o":true},
+{"a":"Jarmels, The","t":"14 Golden Classics","o":true},
+{"a":"Jarrett, Keith","t":"The Koln Concert","o":true},
+{"a":"Jennings, Waylon","t":"Dreaming my Dreams","o":true},
+{"a":"Johnston, Daniel","t":"Hi, How Are You?","o":true},
+{"a":"Joy Division","t":"Unknown Pleasures","o":true},
+{"a":"Joy Division","t":"Closer","o":true},
+{"a":"Kenny Cox and the Contemporary Jazz Quintet","t":"Multidirection","o":true},
+{"a":"Keys, Calvin","t":"Shawn-Neeq","o":true},
+{"a":"Kinks, The","t":"Village Green Preservation Society","o":true},
+{"a":"Kinks, The","t":"Lola versus Powerman and the Money Go Round","o":true},
+{"a":"Kinks, The","t":"Face to Face","o":true},
+{"a":"Kinks, The","t":"Kink Sized","o":true},
+{"a":"Kinks, The","t":"Greatest Hits","o":true},
+{"a":"Kinks, The","t":"The Kink Kronicles","o":true},
+{"a":"Kinks, The","t":"Misfits","o":true},
+{"a":"Kinks, The","t":"Muswell Hillbillies","o":true},
+{"a":"Kirk, Roland","t":"Volunteered Slavery","o":true},
+{"a":"Kirk, Roland","t":"I Talk With the Spirits","o":true},
+{"a":"Kirk, Roland","t":"Natural Black Inventions: Root Strata","o":true},
+{"a":"Kirk, Roland","t":"We Free Kings","o":true},
+{"a":"Kirk, Roland","t":"volunteered slavery","o":true},
+{"a":"Konitz, Lee","t":"Motion","o":true},
+{"a":"Konitz, Lee and Mulligan, Gerry","t":"Lee Konitz plays with the Gerry Mulligan Quintet","o":true},
+{"a":"Kraftwerk","t":"Trans Europe Express","o":true},
+{"a":"Kuti, Fela","t":"Mr. Follow Follow","o":true},
+{"a":"Kynard, Charles","t":"Afro-Disiac","o":true},
+{"a":"Lateef, Yusef","t":"Live at Pep's","o":true},
+{"a":"Lateef, Yusef","t":"Jazz Around the World","o":true},
+{"a":"Lateef, Yusef","t":"Psychicemotus","o":true},
+{"a":"Lateef, Yusef","t":"Jazz Mood","o":true},
+{"a":"Lateef, Yusef","t":"10 Years Hence","o":true},
+{"a":"Lee Jr., David","t":"Evolution","o":true},
+{"a":"Lewis, Ramsey","t":"Up Pops Ramsey Lewis","o":true},
+{"a":"Little Richard","t":"Here's Little Richard","o":true},
+{"a":"Little Richard","t":"Little Richard's Grooviest 17 Original Hits!","o":true},
+{"a":"Madlib","t":"Beat Konducta Vol. 1","o":true},
+{"a":"Maia, Tim","t":"World Psychedelic Classics 4","o":true},
+{"a":"Malek, Ahmed","t":"Film Music Vol. 2","o":true},
+{"a":"Marley, Bob","t":"Catch a Fire","o":true},
+{"a":"Mayfield, Curtis","t":"Curtis","o":true},
+{"a":"McDuff, Jack","t":"Moon Rappin","o":true},
+{"a":"Mdou Moctar","t":"Afrique Victime","o":true},
+{"a":"Meat Puppets","t":"II","o":true},
+{"a":"Meat Puppets","t":"Mirage","o":true},
+{"a":"Melvins","t":"Nude with Boots","o":true},
+{"a":"Melvins","t":"Lysol","o":true},
+{"a":"Mingus, Charles","t":"Mingus Mingus Mingus Mingus","o":true},
+{"a":"Mingus, Charles","t":"The Black Saint and the Sinner Lady","o":true},
+{"a":"Mingus, Charles","t":"Mingus Ah Um","o":true},
+{"a":"Mingus, Charles","t":"Blues & Roots","o":true},
+{"a":"Minutemen","t":"Double Nickels on the Dime","o":true},
+{"a":"Misfits","t":"Static Age","o":true},
+{"a":"Misfits","t":"Legacy of Brutality","o":true},
+{"a":"Mission of Burma","t":"Vs.","o":true},
+{"a":"Mission of Burma","t":"Signals, Calls & Marches","o":true},
+{"a":"Mobley, Hank","t":"Soul Station","o":true},
+{"a":"Monk, Thelonious","t":"Monk's Dream","o":false},
+{"a":"Monk, Thelonious","t":"It's Monk's Time","o":true},
+{"a":"Monk, Thelonious","t":"Monk","o":false},
+{"a":"Monk, Thelonious","t":"Solo Monk","o":false},
+{"a":"Monk, Thelonious","t":"Straight, no chaser","o":false},
+{"a":"Monk, Thelonious","t":"Brilliant Corners","o":false},
+{"a":"Monk, Thelonious","t":"Palo Alto","o":true},
+{"a":"Monroe, Bill","t":"16 All-Time Greatest Hits","o":true},
+{"a":"Montgomery, Wes","t":"Wes' Best","o":true},
+{"a":"Montgomery, Wes","t":"Bumpin'","o":true},
+{"a":"Montgomery, Wes","t":"A Day in the Life","o":true},
+{"a":"Monty Alexander 7, The","t":"Jamento","o":true},
+{"a":"Morgan, Lee","t":"The Sidewinder","o":true},
+{"a":"Morgan, Lee","t":"Search for the new land","o":true},
+{"a":"Morgan, Lee","t":"Caramba","o":true},
+{"a":"Morrison, Van","t":"Astral Weeks","o":true},
+{"a":"Morrison, Van","t":"His Band and the Street Choir","o":true},
+{"a":"Morrison, Van","t":"Tupelo Honey","o":true},
+{"a":"Morrison, Van","t":"Blowin' Your Mind","o":true},
+{"a":"Morrison, Van","t":"Veedon Fleece","o":true},
+{"a":"Morrison, Van","t":"Moondance","o":true},
+{"a":"Motos, Jose","t":"Flaming Guitar","o":true},
+{"a":"Muhammad, Idris","t":"Black Rhythm Revolution!","o":true},
+{"a":"Muhammad, Idris","t":"Black Rhythm Revolution","o":true},
+{"a":"Nelson, Oliver","t":"Blues & the Abstract Truth","o":true},
+{"a":"Odetta","t":"Sings Ballads and Blues","o":true},
+{"a":"Olatunji, Michael","t":"Drums of Passion","o":true},
+{"a":"Onyeabor, William","t":"Body & Soul","o":true},
+{"a":"Oscar Peterson Trio, The","t":"Night Train","o":true},
+{"a":"Parsons, Gram","t":"Grievous Angel","o":true},
+{"a":"Prince","t":"1999","o":true},
+{"a":"Prince","t":"Purple Rain","o":true},
+{"a":"Prince","t":"Prince","o":true},
+{"a":"Prine, John","t":"Sweet Revenge","o":true},
+{"a":"Pucho and the Latin Soul Brothers","t":"","o":true},
+{"a":"Purdie, Bernard","t":"Purdie Good!","o":true},
+{"a":"Radiohead","t":"In Rainbows","o":true},
+{"a":"Ragab, Salah","t":"Egypt Strut","o":true},
+{"a":"Redding, Otis","t":"Live in Europe","o":true},
+{"a":"Redding, Otis","t":"The Soul Album","o":true},
+{"a":"Redding, Otis and Thomas, Carla","t":"King & Queen","o":true},
+{"a":"Richard Hell and the Voidoids","t":"Blank Generation","o":true},
+{"a":"Roach, Max","t":"Percussion Bittersweet","o":true},
+{"a":"Rolling Stones, The","t":"Flowers","o":true},
+{"a":"Rollins, Sonny","t":"Sonny Rollins on Impulse","o":true},
+{"a":"Rollins, Sonny","t":"Saxophone Colossus","o":true},
+{"a":"Rollins, Sonny","t":"A Night at the Village Vanguard","o":true},
+{"a":"Rushen, Patrice","t":"Prelusion","o":true},
+{"a":"Sanders, Pharoah","t":"Tauhid","o":false},
+{"a":"Sanders, Pharoah","t":"Live at the East","o":false},
+{"a":"Sanders, Pharoah","t":"Black Unity","o":true},
+{"a":"Sanders, Pharoah","t":"Thembi","o":true},
+{"a":"Sanders, Pharoah","t":"Deaf Dumb Blind (Summun Bukmun Umyun)","o":true},
+{"a":"Sanders, Pharoah","t":"Jewels of Thought","o":false},
+{"a":"Sanders, Pharoah","t":"Karma","o":true},
+{"a":"Scott-Heron, Gil","t":"The Revolution Will Not Be Televised","o":true},
+{"a":"Scott-Heron, Gil","t":"Winter in America","o":true},
+{"a":"Seeger, Pete","t":"Pete Seeger's Greatest Hits","o":true},
+{"a":"Shepp, Archie","t":"Attica Blues","o":true},
+{"a":"Shepp, Archie","t":"Fire Music","o":true},
+{"a":"Shepp, Archie","t":"Four for Trane","o":true},
+{"a":"Shorter, Wayne","t":"Speak no Evil","o":true},
+{"a":"Shorter, Wayne","t":"Et cetera","o":true},
+{"a":"Shorter, Wayne","t":"The all seeing eye","o":true},
+{"a":"Shorter, Wayne","t":"Schizophrenia","o":true},
+{"a":"Shorter, Wayne","t":"Night Dreamer","o":true},
+{"a":"Shorter, Wayne","t":"JuJu","o":true},
+{"a":"Silver, Horace","t":"Song for my father","o":true},
+{"a":"Silver, Horace","t":"Song for my Father","o":true},
+{"a":"Smith, Elliott","t":"Elliott Smith","o":true},
+{"a":"Smith, Jimmy","t":"Root Down -- Live!","o":true},
+{"a":"Smith, Jimmy","t":"Got my Mojo Workin'","o":true},
+{"a":"Smith, Jimmy","t":"The Cat","o":true},
+{"a":"Smith, Lonnie","t":"Think","o":true},
+{"a":"Smith, Lonnie","t":"Turning Point","o":true},
+{"a":"Smith, Lonnie","t":"Move Your Hand","o":false},
+{"a":"Spencer, Leon","t":"Where I'm Coming From","o":true},
+{"a":"Spinners, The","t":"Spinners (Original Master Recording)","o":true},
+{"a":"Starr, Edwin","t":"War and Peace","o":true},
+{"a":"Stone Alliance","t":"Stone Alliance","o":true},
+{"a":"Stone, Sly","t":"Everything you wanted to hear from Sly Stone","o":true},
+{"a":"Sun Ra","t":"The Futuristic Sounds of Sun Ra","o":true},
+{"a":"Sun Ra","t":"Space is the Place","o":true},
+{"a":"Suzuki, Hiroshi","t":"The Cat","o":true},
+{"a":"Talking Heads","t":"77","o":true},
+{"a":"Talking Heads","t":"Fear of Music","o":true},
+{"a":"Talking Heads","t":"Stop Making Sense","o":true},
+{"a":"Talking Heads","t":"Speaking in Tongues","o":true},
+{"a":"Talking Heads","t":"True Stories","o":true},
+{"a":"Talking Heads","t":"Little Creatures","o":true},
+{"a":"Talking Heads","t":"Remain in Light","o":true},
+{"a":"Talking Heads","t":"More Songs About Buildings and Food","o":true},
+{"a":"Taylor, Cecil","t":"live at the cafe montmartre","o":true},
+{"a":"Taylor, Cecil","t":"Conquistador!","o":true},
+{"a":"Them","t":"Them","o":true},
+{"a":"Timmons, Bobby","t":"This Here is Bobby Timmons","o":true},
+{"a":"Timmons, Bobby","t":"In Person (live)","o":false},
+{"a":"Timmons, Bobby","t":"Soul Time","o":true},
+{"a":"Tjader, Cal","t":"Latin Kick","o":true},
+{"a":"Tony Williams Lifetime, The","t":"Emergency!","o":true},
+{"a":"Tubb, Ernest","t":"The Legend and the Legacy","o":true},
+{"a":"Tyner and Henderson","t":"Live at Slugs","o":true},
+{"a":"Tyner, McCoy","t":"Reaching Forth","o":false},
+{"a":"Tyner, McCoy","t":"Forces of Nature at Slugs'","o":true},
+{"a":"Tyner, McCoy","t":"The Real McCoy","o":true},
+{"a":"Tyner, McCoy","t":"Expansions","o":true},
+{"a":"Various","t":"Kasongo -- modern music of the belgian congo","o":true},
+{"a":"Various","t":"The Best of the Girl Groups","o":true},
+{"a":"Various","t":"Slop n Mash 3: Early Jamaican Classics 1958-1962","o":true},
+{"a":"Various","t":"Blue Ridge Mountain Music","o":true},
+{"a":"Various","t":"IWW: Rebel Voices","o":true},
+{"a":"Various","t":"Soul Jazz Records: Latin Fire! (Cumbia-Salsa-Afro Funk)","o":true},
+{"a":"Various","t":"Magia Brasileira","o":true},
+{"a":"Velvet Underground, The","t":"White Light/White Heat","o":true},
+{"a":"Velvet Underground, The","t":"The Velvet Underground and Nico","o":true},
+{"a":"Velvet Underground, The","t":"Loaded","o":true},
+{"a":"Waits, Tom","t":"Glitter and Doom Live","o":true},
+{"a":"Waits, Tom","t":"Closing Time","o":true},
+{"a":"Waits, Tom","t":"Blood Money","o":true},
+{"a":"Waits, Tom","t":"Nighthawks at the Diner","o":true},
+{"a":"Waits, Tom","t":"Mule Variations","o":true},
+{"a":"Waits, Tom","t":"Swordfishtrombones","o":true},
+{"a":"Williams, Hank","t":"24 of Hank Williams Greatest Hits","o":true},
+{"a":"Wipers","t":"Is This Real?","o":true},
+{"a":"Wipers","t":"Youth of America","o":true},
+{"a":"Wire","t":"154","o":true},
+{"a":"Wire","t":"Pink Flag","o":true},
+{"a":"Wire","t":"Chairs Missing","o":true},
+{"a":"Zurita, Eduardo","t":"Disco de Oro","o":true}
+],
+film: [
+{"t":"12 Angry Men","y":"1957","d":"Lumet","f":"BluRay","r":true},
+{"t":"8 1/2","y":"1963","d":"Fellini","f":"BluRay","r":true},
+{"t":"A Constant Forge","y":"2000","d":"Kiselyak","f":"BluRay","r":true},
+{"t":"A Lesson in Love","y":"1954","d":"Bergman","f":"BluRay","r":true},
+{"t":"A Ship to India","y":"1947","d":"Bergman","f":"BluRay","r":true},
+{"t":"A Woman Under the Influence","y":"1974","d":"Cassavetes","f":"BluRay","r":true},
+{"t":"After the Rehearsal","y":"1984","d":"Bergman","f":"BluRay","r":true},
+{"t":"Agnès de ci de là Varda","y":"2011","d":"Varda","f":"BluRay","r":true},
+{"t":"Ali: Fear Eats the Soul","y":"1974","d":"Fassbinder","f":"BluRay","r":true},
+{"t":"All These Women","y":"1964","d":"Bergman","f":"BluRay","r":true},
+{"t":"Amarcord","y":"1973","d":"Fellini","f":"BluRay","r":true},
+{"t":"And the Ship Sails On","y":"1983","d":"Fellini","f":"BluRay","r":true},
+{"t":"Aparajito","y":"1956","d":"Ray","f":"BluRay","r":true},
+{"t":"Ashes and Diamonds","y":"1958","d":"Wajda","f":"BluRay","r":true},
+{"t":"Autumn Sonata","y":"1978","d":"Bergman","f":"BluRay","r":true},
+{"t":"Beau Travail","y":"1998","d":"Denis","f":"BluRay","r":true},
+{"t":"Black Narcissus","y":"1947","d":"Powell and Pressburger","f":"BluRay","r":true},
+{"t":"Black Panthers","y":"1970","d":"Varda","f":"BluRay","r":true},
+{"t":"Blood Simple","y":"1984","d":"Coen","f":"BluRay","r":true},
+{"t":"Blue Velvet","y":"1986","d":"Lynch","f":"BluRay","r":true},
+{"t":"Branded to Kill","y":"1967","d":"Suzuki","f":"DVD","r":true},
+{"t":"Breathless","y":"1960","d":"Godard","f":"","r":false},
+{"t":"Brink of Life","y":"1958","d":"Bergman","f":"BluRay","r":true},
+{"t":"City Lights","y":"1931","d":"Chaplin","f":"BluRay","r":true},
+{"t":"Cleo from 5 to 7","y":"1962","d":"Varda","f":"BluRay","r":true},
+{"t":"Cries and Whispers","y":"1972","d":"Bergman","f":"BluRay","r":true},
+{"t":"Crisis","y":"1946","d":"Bergman","f":"BluRay","r":true},
+{"t":"Daguerréotypes","y":"1975","d":"Varda","f":"BluRay","r":true},
+{"t":"Days and Nights in the Forest","y":"1970","d":"Ray","f":"BluRay","r":true},
+{"t":"Dekalog","y":"1989","d":"Kieslowski","f":"BluRay","r":true},
+{"t":"Diabolique","y":"1955","d":"Clouzot","f":"BluRay","r":true},
+{"t":"Documenteur","y":"1981","d":"Varda","f":"BluRay","r":true},
+{"t":"Dreams","y":"1955","d":"Bergman","f":"BluRay","r":true},
+{"t":"Faces","y":"1968","d":"Cassavetes","f":"BluRay","r":true},
+{"t":"Faces Places","y":"2017","d":"Varda","f":"BluRay","r":true},
+{"t":"Fanny and Alexander: Television Version","y":"1983","d":"Bergman","f":"BluRay","r":true},
+{"t":"Fanny and Alexander: Theatrical Version","y":"1982","d":"Bergman","f":"BluRay","r":true},
+{"t":"Faro Document","y":"1970","d":"Bergman","f":"BluRay","r":true},
+{"t":"Faro Document 1979","y":"1979","d":"Bergman","f":"BluRay","r":true},
+{"t":"Fellini Satyricon","y":"1969","d":"Fellini","f":"BluRay","r":true},
+{"t":"Fists in the Pocket","y":"1965","d":"Bellocchio","f":"DVD","r":true},
+{"t":"From the Life of the Marionettes","y":"1980","d":"Bergman","f":"BluRay","r":true},
+{"t":"Germany Year Zero","y":"1948","d":"Rossellini","f":"DVD","r":true},
+{"t":"Grand Illusion","y":"1937","d":"Renoir","f":"","r":false},
+{"t":"Harakiri","y":"1962","d":"Kobayashi","f":"BluRay","r":true},
+{"t":"Heaven Can Wait","y":"1943","d":"Lubitsch","f":"DVD","r":true},
+{"t":"Hotel Monterey","y":"1972","d":"Akerman","f":"BluRay","r":true},
+{"t":"Hour of the Wolf","y":"1968","d":"Bergman","f":"BluRay","r":true},
+{"t":"I vitelloni","y":"1953","d":"Fellini","f":"BluRay","r":true},
+{"t":"Il bidone","y":"1955","d":"Fellini","f":"BluRay","r":true},
+{"t":"In the Mood for Love","y":"2000","d":"Wong","f":"BluRay","r":true},
+{"t":"Intervista","y":"1987","d":"Fellini","f":"BluRay","r":true},
+{"t":"Jacquot de Nantes","y":"1991","d":"Varda","f":"BluRay","r":true},
+{"t":"Jane B. par Agnes V.","y":"1988","d":"Varda","f":"BluRay","r":true},
+{"t":"Je tu il elle","y":"1975","d":"Akerman","f":"BluRay","r":true},
+{"t":"Jeanne Dielman","y":"1975","d":"Akerman","f":"BluRay","r":true},
+{"t":"Jour de fête","y":"1949","d":"Tati","f":"BluRay","r":true},
+{"t":"Jules and Jim","y":"1962","d":"Truffaut","f":"","r":false},
+{"t":"Juliet of the Spirits","y":"1965","d":"Fellini","f":"BluRay","r":true},
+{"t":"Kung Fu Master!","y":"1988","d":"Varda","f":"BluRay","r":true},
+{"t":"Kuroneko","y":"1968","d":"Shindo","f":"BluRay","r":true},
+{"t":"La chambre","y":"1972","d":"Akerman","f":"BluRay","r":true},
+{"t":"La Cienaga","y":"2001","d":"Martel","f":"BluRay","r":true},
+{"t":"La dolce vita","y":"1960","d":"Fellini","f":"BluRay","r":true},
+{"t":"La Pointe Courte","y":"1955","d":"Varda","f":"BluRay","r":true},
+{"t":"La strada","y":"1954","d":"Fellini","f":"BluRay","r":true},
+{"t":"Late Spring","y":"1949","d":"Ozu","f":"","r":false},
+{"t":"Le 15/8","y":"1973","d":"Akerman","f":"BluRay","r":true},
+{"t":"Le Beau Serge","y":"1958","d":"Chabrol","f":"","r":false},
+{"t":"La Bête Humaine","y":"1938","d":"Renoir","f":"","r":false},
+{"t":"Le Bonheur","y":"1965","d":"Varda","f":"BluRay","r":true},
+{"t":"Leave Her to Heaven","y":"1945","d":"Stahl","f":"BluRay","r":true},
+{"t":"Les Creatures","y":"1966","d":"Varda","f":"BluRay","r":true},
+{"t":"Les rendez-vous d’Anna","y":"1978","d":"Akerman","f":"BluRay","r":true},
+{"t":"Lions Love (...and Lies)","y":"1969","d":"Varda","f":"BluRay","r":true},
+{"t":"Mikey and Nicky","y":"1976","d":"May","f":"BluRay","r":true},
+{"t":"Missing","y":"1982","d":"Costa-Gavras","f":"DVD","r":true},
+{"t":"Mon oncle","y":"1958","d":"Tati","f":"BluRay","r":true},
+{"t":"Monsieur Hulot’s Holiday","y":"1953","d":"Tati","f":"BluRay","r":true},
+{"t":"Mulholland Drive","y":"2001","d":"Lynch","f":"","r":false},
+{"t":"Mur Murs","y":"1981","d":"Varda","f":"BluRay","r":true},
+{"t":"News from Home","y":"1976","d":"Akerman","f":"BluRay","r":true},
+{"t":"Nights of Cabiria","y":"1957","d":"Fellini","f":"BluRay","r":true},
+{"t":"On the Waterfront","y":"1954","d":"Kazan","f":"BluRay","r":true},
+{"t":"One Hundred and One Nights","y":"1995","d":"Varda","f":"BluRay","r":true},
+{"t":"One Sings, The Other Doesn't","y":"1977","d":"Varda","f":"BluRay","r":true},
+{"t":"Onibaba","y":"1964","d":"Shindo","f":"BluRay","r":true},
+{"t":"Opening Night","y":"1977","d":"Cassavetes","f":"BluRay","r":true},
+{"t":"Paisan","y":"1946","d":"Rossellini","f":"DVD","r":true},
+{"t":"Parade","y":"1974","d":"Tati","f":"BluRay","r":true},
+{"t":"Paris, Texas","y":"1984","d":"Wenders","f":"BluRay","r":true},
+{"t":"Pather Panchali","y":"1955","d":"Ray","f":"BluRay","r":true},
+{"t":"Persona","y":"1966","d":"Bergman","f":"BluRay","r":true},
+{"t":"Playtime","y":"1967","d":"Tati","f":"BluRay","r":true},
+{"t":"Port of Call","y":"1948","d":"Bergman","f":"BluRay","r":true},
+{"t":"Repo Man","y":"1984","d":"Cox","f":"BluRay","r":true},
+{"t":"Roma","y":"1972","d":"Fellini","f":"BluRay","r":true},
+{"t":"Rome Open City","y":"1945","d":"Rossellini","f":"DVD","r":true},
+{"t":"Saraband","y":"2003","d":"Bergman","f":"BluRay","r":true},
+{"t":"Saute ma ville","y":"1968","d":"Akerman","f":"BluRay","r":true},
+{"t":"Sawdust and Tinsel","y":"1953","d":"Bergman","f":"BluRay","r":true},
+{"t":"Scenes from a Marriage","y":"1973","d":"Bergman","f":"BluRay","r":true},
+{"t":"Seven Samurai","y":"1954","d":"Kurosawa","f":"","r":false},
+{"t":"Shadows","y":"1959","d":"Cassavetes","f":"BluRay","r":true},
+{"t":"Shame","y":"1968","d":"Bergman","f":"BluRay","r":true},
+{"t":"Smiles of a Summer Night","y":"1955","d":"Bergman","f":"BluRay","r":true},
+{"t":"Summer Interlude","y":"1951","d":"Bergman","f":"BluRay","r":true},
+{"t":"Summer with Monica","y":"1953","d":"Bergman","f":"BluRay","r":true},
+{"t":"The 400 Blows","y":"1959","d":"Truffaut","f":"","r":false},
+{"t":"The American Friend","y":"1977","d":"Wenders","f":"BluRay","r":true},
+{"t":"The Beaches of Agnes","y":"2008","d":"Varda","f":"BluRay","r":true},
+{"t":"The Devil's Eye","y":"1960","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Exterminating Angel","y":"1962","d":"Bunuel","f":"DVD","r":true},
+{"t":"The Gleaners and I","y":"2000","d":"Varda","f":"BluRay","r":true},
+{"t":"The Gleaners and I: Two Years Later","y":"2002","d":"Varda","f":"BluRay","r":true},
+{"t":"The Godfather","y":"1972","d":"Coppola","f":"DVD","r":true},
+{"t":"The Killing of a Chinese Bookie","y":"1976","d":"Cassavetes","f":"BluRay","r":true},
+{"t":"The Leopard","y":"1963","d":"Visconti","f":"DVD","r":true},
+{"t":"The Lower Depths","y":"1936","d":"Renoir","f":"","r":false},
+{"t":"The Magic Flute","y":"1975","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Magician","y":"1958","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Night of the Hunter","y":"1955","d":"Laughton","f":"","r":false},
+{"t":"The Passion of Anna","y":"1969","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Passion of Joan of Arc","y":"1927","d":"Dreyer","f":"","r":false},
+{"t":"The Rite","y":"1969","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Serpent's Egg","y":"1977","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Seventh Seal","y":"1957","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Silence","y":"1963","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Touch","y":"1971","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Umbrellas of Cherbourg","y":"1964","d":"Demy","f":"BluRay","r":true},
+{"t":"The Virgin Spring","y":"1960","d":"Bergman","f":"BluRay","r":true},
+{"t":"The Wages of Fear","y":"1953","d":"Clouzot","f":"BluRay","r":true},
+{"t":"The White Sheik","y":"1952","d":"Fellini","f":"BluRay","r":true},
+{"t":"The World of Apu","y":"1959","d":"Ray","f":"BluRay","r":true},
+{"t":"Thirst","y":"1949","d":"Bergman","f":"BluRay","r":true},
+{"t":"Through a Glass Darkly","y":"1961","d":"Bergman","f":"BluRay","r":true},
+{"t":"To Joy","y":"1950","d":"Bergman","f":"BluRay","r":true},
+{"t":"Tokyo Story","y":"1953","d":"Ozu","f":"","r":false},
+{"t":"Trafic","y":"1971","d":"Tati","f":"BluRay","r":true},
+{"t":"Uncle Yanco","y":"1968","d":"Varda","f":"BluRay","r":true},
+{"t":"Vagabond","y":"1985","d":"Varda","f":"BluRay","r":true},
+{"t":"Varda by Agnes","y":"2019","d":"Varda","f":"BluRay","r":true},
+{"t":"Variety Lights","y":"1950","d":"Fellini","f":"BluRay","r":true},
+{"t":"Vertigo","y":"1958","d":"Hitchcock","f":"","r":false},
+{"t":"Waiting Women","y":"1952","d":"Bergman","f":"BluRay","r":true},
+{"t":"Wanda","y":"1970","d":"Loden","f":"BluRay","r":true},
+{"t":"Wild Strawberries","y":"1957","d":"Bergman","f":"BluRay","r":true},
+{"t":"Winter Light","y":"1963","d":"Bergman","f":"BluRay","r":true},
+{"t":"Withnail and I","y":"1987","d":"Robinson","f":"BluRay","r":true}
+]
+};
+const AS_OF = "5 December 2026";
+
+const yes = v => /^(true|yes|y|1|x)$/i.test(String(v || "").trim());
+// Each list is one Google Sheet, published as CSV (File > Share > Publish to web). Columns are found by their header, so their order can change.
+// A list with no address here is shown from the saved copy above.
+const SHEETS = {
+  book:   { url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjXy3D7m9RjUqwKG8hmbxvBYP2YXEHS_qrGXI91LG0Z6EIP8CULW8MxrDcevGYOKGGEnC8fTGnPZOu/pub?gid=0&single=true&output=csv", need: "title",
+            map: r => r.title ? { t: r.title, a: r.author || "", g: r.genre || "", s: r.subject || "", y: r.type || "", k: yes(r.kids) } : null },
+  record: { url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSJlRQ4lRaoml7QgHEawnfGz-ql1brAwieKYuDyrxKW8UBlJkbOD6ISYLPqR7WHTE0237lwpisFKETt/pub?gid=0&single=true&output=csv", need: "artist",
+            map: r => r.artist || r.album ? { a: r.artist || "", t: r.album || "", o: yes(r.owned) } : null },
+  film:   { url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTcf6-PQv5_MTQRDT7YZnpgaRY6jEiiXMdwjBHRCWo-lt7pU8j29912cUCtM9wBNtiVvD0bxK5CFyvc/pub?gid=0&single=true&output=csv", need: "film",
+            map: r => r.film ? { t: r.film, y: r.year || "", d: r.director || "", f: r.format || "", r: yes(r.received) } : null }
+};
+const data = { book: SNAPSHOT.book, record: SNAPSHOT.record, film: SNAPSHOT.film };
+
+const KINDS = {
+  book:   { label: "Books",   one: "book",   color: "var(--book)",
+            title: x => x.t, who: x => x.a, tags: x => [x.g, x.s, x.y, x.k ? "Kids" : ""], owned: () => true, yes: "Owned", no: "" },
+  record: { label: "Records", one: "record", color: "var(--record)",
+            title: x => x.t || "(no album listed)", who: x => x.a, tags: () => [], owned: x => x.o, yes: "Owned", no: "Wanted" },
+  film:   { label: "Films",   one: "film",   color: "var(--film)",
+            title: x => x.t, who: x => x.d, tags: x => [x.y, x.f], owned: x => x.r, yes: "Owned", no: "Wanted" }
+};
+const ORDER = ["book", "record", "film"];
+
+const fold = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+const words = s => fold(s).split(" ").filter(Boolean);
+
+// Edit distance with adjacent swaps, giving up once it passes max.
+function distance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur[j] = v; if (v < best) best = v;
+    }
+    if (best > max) return max + 1;
+    prev2 = prev; prev = cur;
+  }
+  return prev[b.length];
+}
+
+// Index every item: its folded text and its words. Rebuilt whenever a list is replaced.
+let INDEX = [];
+function rebuild() {
+  INDEX = [];
+  for (const kind of ORDER) for (const item of data[kind]) {
+    const k = KINDS[kind];
+    const text = fold(k.title(item) + " " + k.who(item));
+    INDEX.push({ kind, item, text, words: text.split(" ").filter(Boolean), sort: fold(k.title(item)).replace(/^(a|an|the) /, "") });
+  }
+}
+
+// Returns 0 for no match, 2 when every query word appears as typed, 1 when some only match a near spelling.
+function score(entry, qWords) {
+  let exact = true;
+  for (const w of qWords) {
+    if (entry.text.includes(w)) continue;
+    const max = w.length >= 9 ? 2 : w.length >= 5 ? 1 : 0;
+    if (!max || !entry.words.some(x => distance(w, x.length > w.length + max ? x.slice(0, w.length + 1) : x, max) <= max)) return 0;
+    exact = false;
+  }
+  return exact ? 2 : 1;
+}
+
+function search(query, tab) {
+  const qWords = words(query);
+  const out = [];
+  for (const e of INDEX) {
+    if (tab === "want" ? KINDS[e.kind].owned(e.item) : tab !== "all" && e.kind !== tab) continue;
+    const s = qWords.length ? score(e, qWords) : 2;
+    if (s) out.push({ e, s });
+  }
+  out.sort((x, y) => y.s - x.s || x.e.sort.localeCompare(y.e.sort));
+  return out;
+}
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const state = { q: "", tab: "all" };
+const PREVIEW = 6;
+
+function row(hit) {
+  const k = KINDS[hit.e.kind], x = hit.e.item;
+  const li = el("li", "row"); li.style.setProperty("--kind", k.color);
+  const what = el("div", "what");
+  what.append(el("div", "title", k.title(x)));
+  if (k.who(x)) what.append(el("div", "who", k.who(x)));
+  const owned = k.owned(x);
+  li.append(what, el("span", "pill" + (owned ? "" : " no"), owned ? k.yes : k.no));
+  const tags = k.tags(x).filter(Boolean).join(" · ");
+  if (tags || hit.s === 1) {
+    const t = el("div", "tags", tags);
+    if (hit.s === 1) { if (tags) t.append(" · "); t.append(el("span", "close-note", "close spelling")); }
+    li.append(t);
+  }
+  return li;
+}
+
+function render() {
+  const hits = search(state.q, state.tab);
+  const searching = words(state.q).length > 0;
+  const byKind = Object.fromEntries(ORDER.map(k => [k, hits.filter(h => h.e.kind === k)]));
+  const v = $("verdict"); v.className = "verdict";
+  if (!searching) {
+    v.textContent = state.tab === "want" ? hits.length + " things you want and do not have yet" : INDEX.length + " items across the three lists";
+    $("hint").textContent = "Type any part of a title or name. Word order and small misspellings do not matter.";
+  } else if (!hits.length) {
+    v.classList.add("none");
+    v.textContent = "No match" + (state.tab === "all" ? " in any list" : state.tab === "want" ? " on the want list" : " in " + KINDS[state.tab].label.toLowerCase());
+    $("hint").textContent = "Try one distinctive word, or a different spelling.";
+  } else {
+    const notOwned = hits.filter(h => !KINDS[h.e.kind].owned(h.e.item)).length;
+    v.textContent = hits.length + (hits.length === 1 ? " match" : " matches") + (notOwned && state.tab !== "want" ? ", " + notOwned + " you do not have yet" : "");
+    $("hint").textContent = hits.some(h => h.s === 1) ? "Some results are close spellings of what you typed." : "";
+  }
+  const frag = document.createDocumentFragment();
+  for (const kind of ORDER) {
+    const list = byKind[kind]; if (!list.length) continue;
+    const k = KINDS[kind];
+    const sec = el("section", "group"); sec.style.setProperty("--kind", k.color);
+    const h = el("h2"); h.append(el("span", "dot"), document.createTextNode(k.label), el("span", "n", String(list.length)));
+    const limit = !searching && state.tab === "all" ? PREVIEW : list.length;
+    const ul = el("ul", "rows"); ul.append(...list.slice(0, limit).map(row));
+    sec.append(h, ul);
+    if (limit < list.length) {
+      const more = el("button", "more", "Show all " + list.length + " " + k.label.toLowerCase());
+      more.type = "button"; more.addEventListener("click", () => { state.tab = kind; render(); });
+      sec.append(more);
+    }
+    frag.append(sec);
+  }
+  $("results").replaceChildren(frag);
+  const counts = { all: INDEX.length, want: INDEX.filter(e => !KINDS[e.kind].owned(e.item)).length };
+  for (const k of ORDER) counts[k] = data[k].length;
+  for (const b of $("tabs").children) {
+    b.setAttribute("aria-pressed", String(b.dataset.tab === state.tab));
+    b.querySelector(".n").textContent = String(counts[b.dataset.tab]);
+  }
+}
+
+function build() {
+  for (const [id, label] of [["all", "All"], ["book", "Books"], ["record", "Records"], ["film", "Films"], ["want", "Want list"]]) {
+    const b = el("button", "tab"); b.type = "button"; b.dataset.tab = id;
+    b.append(document.createTextNode(label), el("span", "n", ""));
+    b.addEventListener("click", () => { state.tab = id; render(); });
+    $("tabs").append(b);
+  }
+  $("q").addEventListener("input", e => { state.q = e.target.value; render(); });
+}
+
+// ---------------------------------------------------------------- reading the spreadsheets
+
+function parseCsv(text) {
+  const rows = []; let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function tableToItems(kind, text) {
+  const rows = parseCsv(text.replace(/^﻿/, ""));
+  const header = (rows[0] || []).map(h => h.trim().toLowerCase());
+  if (!header.includes(SHEETS[kind].need)) throw new Error('The first row has no "' + SHEETS[kind].need + '" column any more.');
+  const items = [];
+  for (const cells of rows.slice(1)) {
+    const r = {}; header.forEach((h, i) => { if (h) r[h] = (cells[i] || "").trim(); });
+    const item = SHEETS[kind].map(r); if (item) items.push(item);
+  }
+  if (!items.length) throw new Error("The spreadsheet came back with no rows.");
+  return items;
+}
+
+let busy = false;
+// Per list: mode "saved" (the copy inside this page) or "live" (read from the spreadsheet at `at`), plus the last problem, if any.
+const source = { book: { mode: "saved" }, record: { mode: "saved" }, film: { mode: "saved" } };
+const hasLive = () => ORDER.some(k => SHEETS[k].url);
+
+async function readOnce(kind) {
+  const url = SHEETS[kind].url;
+  if (!url) return;
+  try {
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error("The spreadsheet answered " + response.status + ".");
+    data[kind] = tableToItems(kind, await response.text());   // a bad read throws here and leaves what is on screen
+    source[kind] = { mode: "live", at: Date.now() };
+    rebuild(); render();
+  } catch (err) {
+    source[kind].problem = /^The /.test(err.message) ? err.message : "The spreadsheet could not be reached.";
+  }
+  renderStatus();
+}
+async function readAll() {
+  if (busy || !hasLive()) return;
+  busy = true; renderStatus();
+  await Promise.all(ORDER.map(readOnce));
+  busy = false; renderStatus();
+}
+
+const clock = at => {
+  const d = new Date(at), now = new Date();
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return d.toDateString() === now.toDateString() ? "today at " + time : d.toLocaleDateString([], { day: "numeric", month: "long" }) + " at " + time;
+};
+function renderStatus() {
+  const live = ORDER.filter(k => source[k].mode === "live");
+  const dot = $("live-dot"), line = $("live-text");
+  dot.className = "live-dot" + (live.length === 3 ? " on" : live.length ? " part" : "");
+  if (live.length === 3) line.textContent = "Live from the spreadsheets, read " + clock(Math.min(...ORDER.map(k => source[k].at)));
+  else if (live.length) line.textContent = live.map(k => KINDS[k].label).join(" and ") + " live. " + ORDER.filter(k => !live.includes(k)).map(k => KINDS[k].label).join(" and ") + " from the saved copy of " + AS_OF + ".";
+  else line.textContent = "Saved copy from " + AS_OF + (busy ? ". Reading the spreadsheets." : ".");
+  const btn = $("live-btn");
+  btn.hidden = !hasLive(); btn.disabled = busy; btn.textContent = busy ? "Reading the spreadsheets" : "Read the spreadsheets now";
+  const lines = ORDER.map(k => {
+    const s = source[k];
+    return KINDS[k].label + ": " + (s.mode === "live" ? data[k].length + " rows, read " + clock(s.at) : data[k].length + " rows from the saved copy of " + AS_OF) + (s.problem ? ". " + s.problem : ".");
+  });
+  $("foot-line").replaceChildren(...lines.map(t => el("span", "foot-row", t)));
+}
+
+build();
+rebuild();
+render();
+renderStatus();
+$("live-btn").addEventListener("click", readAll);
+readAll();
+</script>
+</body>
+</html>
