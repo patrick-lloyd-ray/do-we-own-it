@@ -24,7 +24,7 @@ Every sheet can also have a Notes column and a Links column. Both are optional.
 
 ## The details panel and the Links column
 
-Clicking a title opens a panel that looks the item up: books in Open Library and Wikipedia, records in Wikipedia and MusicBrainz, films in Wikipedia and Wikidata. Under it, "Find it on" lists Wikipedia, Open Library, Discogs, AllMusic or Criterion. A link that says "search" opens that site's search for the item. One without "search" opens the item's own page.
+Clicking a title opens a panel that looks the item up: books in Open Library and Wikipedia, records in Wikipedia and Wikidata, with MusicBrainz for those Wikipedia does not have, films in Wikipedia and Wikidata. Under it, "Find it on" lists Wikipedia, Open Library, Discogs, AllMusic or Criterion. A link that says "search" opens that site's search for the item. One without "search" opens the item's own page.
 
 When the lookup finds nothing, or finds the wrong thing, paste the right address into that row's Links cell. Several addresses can go in one cell, separated by spaces. For each one:
 

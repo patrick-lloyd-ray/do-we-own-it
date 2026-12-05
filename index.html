@@ -1629,6 +1629,19 @@ async function wikidataValue(item, property) {
   } catch (err) { return ""; }
 }
 
+// The first value of everything Wikidata records about an item, such as { P436: "8e8a594f-…" }.
+async function wikidataFacts(item) {
+  try {
+    const found = await getJson("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=" + item);
+    const out = {};
+    for (const [property, claims] of Object.entries(((found.entities || {})[item] || {}).claims || {})) {
+      const value = claims[0] && claims[0].mainsnak.datavalue ? claims[0].mainsnak.datavalue.value : null;
+      if (value != null) out[property] = typeof value === "object" ? String(value.time || "") : String(value);
+    }
+    return out;
+  } catch (err) { return {}; }
+}
+
 async function lookupFilm(x) {
   const who = fold(surname(x.d));
   const out = pinned(x, "wikipedia") ? await wikipediaPage(pinned(x, "wikipedia")) : await wikipedia([x.t, x.y, "film", x.d].filter(Boolean).join(" "), x.t,
@@ -1688,23 +1701,35 @@ async function lookupRecord(x) {
   const page = async () => pinned(x, "wikipedia") ? wikipediaPage(pinned(x, "wikipedia")) :
     await wikipedia('intitle:"' + x.t.replace(/"/g, " ") + '" ' + flipName(x.a) + " album", x.t, isAlbum, longer) ||
     await wikipedia([x.t, flipName(x.a), "album"].join(" "), x.t, isAlbum, s => longer(s) || (distinctive && s.blob.includes(title)));
-  const asked = musicbrainz(x).then(group => ({ group }), () => ({ failed: true }));
   const found = await page().catch(() => null);
-  // With an article in hand, MusicBrainz gets a few seconds to add the cover and links. Without one, it is all there is, so wait for it.
-  const answer = found ? await Promise.race([asked, wait(6000).then(() => ({ failed: true }))]) : await asked;
-  let group = answer.group || null;
-  // When Wikipedia gives the album's year and MusicBrainz found a release from another year, that is a reissue or a namesake: leave it out.
-  const year = found && (found.lead.match(/\b(?:19|20)\d\d\b/) || [])[0];
-  if (group && year && group.year && group.year !== year) group = null;
+  // Wikidata usually knows the album's pages at MusicBrainz (P436), AllMusic (P1729) and Discogs (P1954), and its release date (P577).
+  // MusicBrainz's own search is often busy, so it is asked only when Wikidata has no answer.
+  const known = found && found.item ? await wikidataFacts(found.item) : {};
+  let group = null, answer = {};
+  if (/^[0-9a-f-]{36}$/.test(known.P436 || "")) {
+    group = { id: known.P436, year: ((known.P577 || "").match(/\d{4}/) || [""])[0], links: {} };
+    if (/^mw\d+$/.test(known.P1729 || "")) group.links.allmusic = "https://www.allmusic.com/album/" + known.P1729;
+    if (/^\d+$/.test(known.P1954 || "")) group.links.discogs = "https://www.discogs.com/master/" + known.P1954;
+  } else {
+    // With an article in hand, MusicBrainz gets a few seconds to add the cover and links. Without one, it is all there is, so wait for it.
+    const asked = musicbrainz(x).then(group => ({ group }), () => ({ failed: true }));
+    answer = found ? await Promise.race([asked, wait(6000).then(() => ({ failed: true }))]) : await asked;
+    group = answer.group || null;
+    // When Wikipedia gives the album's year and MusicBrainz found a release from another year, that is a reissue or a namesake: leave it out.
+    const year = found && (found.lead.match(/\b(?:19|20)\d\d\b/) || [])[0];
+    if (group && year && group.year && group.year !== year) group = null;
+  }
   if (!found && !group) { if (answer.failed) throw new Error("MusicBrainz did not answer"); return null; }
   const out = found || { lead: group.lead, text: "", facts: [], cover: "", sources: [], note: "", links: {} };
   if (group) {
     if (group.year) out.facts.push(["First released", group.year]);
+    out.spare = out.cover;
     out.cover = "https://coverartarchive.org/release-group/" + group.id + "/front-250";
     out.sources.push(["MusicBrainz", "https://musicbrainz.org/release-group/" + group.id]);
     out.note = "The cover may be a different pressing from yours.";
     Object.assign(out.links, group.links);
   }
+  if (answer.failed) out.partial = true;       // MusicBrainz did not answer: ask again the next time this record is opened
   return out;
 }
 
@@ -1758,7 +1783,8 @@ function showLookup(found) {
   $("d-status").hidden = true;
   const img = $("d-cover");
   img.hidden = !found.cover;
-  if (found.cover) { img.onerror = () => { img.hidden = true; $("d-look").classList.add("plain"); }; img.src = found.cover; }
+  let spare = found.spare;                      // Wikipedia's picture, for when the Cover Art Archive has none
+  if (found.cover) { img.onerror = () => { if (spare) { img.src = spare; spare = ""; } else { img.hidden = true; $("d-look").classList.add("plain"); } }; img.src = found.cover; }
   $("d-look").classList.toggle("plain", !found.cover);
   $("d-lead").textContent = found.lead; $("d-lead").hidden = !found.lead;
   $("d-about").textContent = found.text; $("d-about").hidden = !found.text;
@@ -1795,6 +1821,7 @@ async function openDetail(kind, x) {
   else {
     showLookup(result.found);
     upgradeFind(result.found);
+    if (result.found.partial) looked.delete(key);
   }
 }
 $("d-close").addEventListener("click", () => $("detail").close());
