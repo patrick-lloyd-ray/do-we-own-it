@@ -1534,7 +1534,7 @@ async function getJson(url) {
   finally { clearTimeout(timer); }
 }
 
-async function lookupBook(x) {
+async function openLibrary(x) {
   // Asking for editions too returns the edition whose title matched, which finds translated books filed under their original title.
   const fields = "key,title,first_publish_year,cover_i,number_of_pages_median,author_name,editions,editions.title,editions.cover_i";
   const who = /^[^\d;]+$/.test(x.a) ? surname(x.a) : "";      // a year or a publisher note in the Author cell is no help
@@ -1560,6 +1560,26 @@ async function lookupBook(x) {
   return null;
 }
 
+// The Wikipedia article about a book, when there is one. The author's surname has to appear in its opening lines.
+async function bookArticle(x) {
+  const who = /^[^\d;]+$/.test(x.a) ? fold(surname(x.a)) : "";
+  if (!who) return null;
+  const title = x.t.split(":")[0].trim();
+  const isBook = s => s.blob.includes(who) && /\b(novel|novella|book|books|story|stories|collection|play|poem|poems|poetry|essay|essays|memoir|autobiography|treatise|trilogy|anthology|epic|tragedy|comedy|work|text|manifesto|biography|history|study)\b/.test(s.blob);
+  const same = s => sameTitle(s.title, title);
+  return await wikipedia('intitle:"' + title.replace(/"/g, " ") + '" ' + surname(x.a), title, isBook, same) || await wikipedia(title + " " + flipName(x.a) + " book", title, isBook, same);
+}
+
+async function lookupBook(x) {
+  const [book, article] = await Promise.allSettled([openLibrary(x), bookArticle(x)]).then(rs => rs.map(r => r.status === "fulfilled" ? r.value : null));
+  if (!book) return article;
+  if (article) {
+    book.wiki = article.wiki;
+    if (!book.text) { book.lead = article.lead; book.text = article.text; book.sources.push(article.sources[0]); }
+  }
+  return book;
+}
+
 // Searches Wikipedia and keeps a page only if it is the right kind of thing: first one whose title is the item's, then one that passes `loose`.
 async function wikipedia(query, title, rightKind, loose) {
   const found = await getJson("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrsearch=" + encodeURIComponent(query) +
@@ -1571,7 +1591,7 @@ async function wikipedia(query, title, rightKind, loose) {
   if (!hit) return null;
   const page = hit.page;
   return { lead: page.description ? page.description.charAt(0).toUpperCase() + page.description.slice(1) : "", text: clip(page.extract, 420), facts: [],
-    cover: page.thumbnail ? page.thumbnail.source : "", sources: [["Wikipedia", page.fullurl]], note: "" };
+    cover: page.thumbnail ? page.thumbnail.source : "", sources: [["Wikipedia", page.fullurl]], note: "", wiki: page.fullurl };
 }
 
 async function lookupFilm(x) {
@@ -1626,10 +1646,11 @@ const LOOKUPS = { book: lookupBook, record: lookupRecord, film: lookupFilm };
 // Search links that need no lookup: they open the other site's own search for this item.
 const q = s => encodeURIComponent(s.replace(/\s+/g, " ").trim());
 const wikiSearch = s => "https://en.wikipedia.org/w/index.php?search=" + q(s);
+const WIKI = "Wikipedia search";      // becomes a link to the article itself when the lookup finds it
 const FIND = {
-  book:   x => [["Wikipedia", wikiSearch(x.t + " " + (/^[^\d;]+$/.test(x.a) ? flipName(x.a) : ""))], ["Open Library", "https://openlibrary.org/search?q=" + q(x.t + " " + (/^[^\d;]+$/.test(x.a) ? surname(x.a) : ""))]],
-  record: x => [["Discogs", "https://www.discogs.com/search/?type=all&q=" + q(flipName(x.a) + " " + x.t)], ["Wikipedia", wikiSearch(x.t + " " + flipName(x.a) + " album")]],
-  film:   x => [["Criterion", "https://www.criterion.com/search?q=" + q(x.t)], ["Wikipedia", wikiSearch(x.t + " " + (x.y || "") + " film")]]
+  book:   x => [[WIKI, wikiSearch(x.t + " " + (/^[^\d;]+$/.test(x.a) ? flipName(x.a) : ""))], ["Open Library", "https://openlibrary.org/search?q=" + q(x.t + " " + (/^[^\d;]+$/.test(x.a) ? surname(x.a) : ""))]],
+  record: x => [["Discogs", "https://www.discogs.com/search/?type=all&q=" + q(flipName(x.a) + " " + x.t)], [WIKI, wikiSearch(x.t + " " + flipName(x.a) + " album")]],
+  film:   x => [["Criterion", "https://www.criterion.com/search?q=" + q(x.t)], [WIKI, wikiSearch(x.t + " " + (x.y || "") + " film")]]
 };
 const looked = new Map();   // one lookup per item for as long as the page is open
 let showing = null;
@@ -1676,7 +1697,7 @@ async function openDetail(kind, x) {
   const find = $("d-find"); find.replaceChildren(document.createTextNode("Find it on "));
   FIND[kind](x).forEach(([name, url], i) => {
     if (i) find.append(" or ");
-    const a = el("a", "", name); a.href = url; a.target = "_blank"; a.rel = "noopener"; find.append(a);
+    const a = el("a", "", name); a.href = url; a.target = "_blank"; a.rel = "noopener"; if (name === WIKI) a.id = "d-wiki"; find.append(a);
   });
   $("d-status").hidden = false; $("d-status").textContent = "Looking it up.";
   if (!d.open) d.showModal();
@@ -1685,7 +1706,10 @@ async function openDetail(kind, x) {
   if (showing !== key) return;                      // another item was opened meanwhile
   if (result.failed) { looked.delete(key); $("d-status").textContent = "Could not look this up just now. Close this and open it again to retry."; }
   else if (!result.found) $("d-status").textContent = "Nothing matching this title was found.";
-  else showLookup(result.found);
+  else {
+    showLookup(result.found);
+    if (result.found.wiki) { $("d-wiki").href = result.found.wiki; $("d-wiki").textContent = "Wikipedia"; }
+  }
 }
 $("d-close").addEventListener("click", () => $("detail").close());
 $("detail").addEventListener("click", e => { if (e.target === $("detail")) $("detail").close(); });
