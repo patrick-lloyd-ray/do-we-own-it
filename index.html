@@ -1606,7 +1606,10 @@ async function lookupRecord(x) {
   const page = async () =>
     await wikipedia('intitle:"' + x.t.replace(/"/g, " ") + '" ' + flipName(x.a) + " album", x.t, isAlbum, longer) ||
     await wikipedia([x.t, flipName(x.a), "album"].join(" "), x.t, isAlbum, s => longer(s) || (distinctive && s.blob.includes(title)));
-  const [found, group] = await Promise.allSettled([page(), musicbrainz(x)]).then(rs => rs.map(r => r.status === "fulfilled" ? r.value : null));
+  let [found, group] = await Promise.allSettled([page(), musicbrainz(x)]).then(rs => rs.map(r => r.status === "fulfilled" ? r.value : null));
+  // When Wikipedia gives the album's year and MusicBrainz found a release from another year, that is a reissue or a namesake: leave it out.
+  const year = found && (found.lead.match(/\b(?:19|20)\d\d\b/) || [])[0];
+  if (group && year && group.year && group.year !== year) group = null;
   if (!found && !group) return null;
   const out = found || { lead: "", text: "", facts: [], cover: "", sources: [], note: "" };
   if (group) {
