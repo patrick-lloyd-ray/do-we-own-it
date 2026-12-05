@@ -136,7 +136,7 @@ dialog::backdrop{background:rgba(12,18,30,.55)}
 
 <script>
 // Saved copies, one record per line, used until the spreadsheets have been read (and whenever they cannot be).
-// Books: t title, a author, g genre, s subject, y binding, k kids. Records: a artist, t album, o owned. Films: t title, y year, d director, f format, r received (false means wanted, not owned yet). Any of them: n note.
+// Books: t title, a author, g genre, s subject, y binding, k kids. Records: a artist, t album, o owned. Films: t title, y year, d director, f format, r received (false means wanted, not owned yet). Any of them: n note, l links.
 const SNAPSHOT = {
 book: [
 {"t":"Basic Field Manual Unarmed Defense American Soldier","a":"1942","g":"Reference","s":"","y":"Paperback","k":false,"n":"CHECK Author: change to \"U.S. War Department\"? 1942 is the year, not the author"},
@@ -1006,7 +1006,7 @@ record: [
 {"a":"Montgomery, Wes","t":"Wes' Best","o":true},
 {"a":"Montgomery, Wes","t":"Bumpin'","o":true},
 {"a":"Montgomery, Wes","t":"A Day in the Life","o":true},
-{"a":"Monty Alexander 7, The","t":"Jamento","o":true},
+{"a":"Monty Alexander 7, The","t":"Jamento","o":true,"l":"https://www.allmusic.com/album/jamento-the-monty-alexander-7-mw0000081738"},
 {"a":"Morgan, Lee","t":"The Sidewinder","o":true},
 {"a":"Morgan, Lee","t":"Search for the new land","o":true},
 {"a":"Morgan, Lee","t":"Caramba","o":true},
@@ -1284,11 +1284,11 @@ const yes = v => /^(true|yes|y|1|x)$/i.test(String(v || "").trim());
 // A list with no address here is shown from the saved copy above.
 const SHEETS = {
   book:   { url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTjXy3D7m9RjUqwKG8hmbxvBYP2YXEHS_qrGXI91LG0Z6EIP8CULW8MxrDcevGYOKGGEnC8fTGnPZOu/pub?gid=0&single=true&output=csv", need: "title",
-            map: r => r.title ? { t: r.title, a: r.author || "", g: r.genre || "", s: r.subject || "", y: r.type || "", k: yes(r.kids), n: r.notes || "" } : null },
+            map: r => r.title ? { t: r.title, a: r.author || "", g: r.genre || "", s: r.subject || "", y: r.type || "", k: yes(r.kids), n: r.notes || "", l: r.links || "" } : null },
   record: { url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSJlRQ4lRaoml7QgHEawnfGz-ql1brAwieKYuDyrxKW8UBlJkbOD6ISYLPqR7WHTE0237lwpisFKETt/pub?gid=0&single=true&output=csv", need: "artist",
-            map: r => r.artist || r.album ? { a: r.artist || "", t: r.album || "", o: yes(r.owned), n: r.notes || "" } : null },
+            map: r => r.artist || r.album ? { a: r.artist || "", t: r.album || "", o: yes(r.owned), n: r.notes || "", l: r.links || "" } : null },
   film:   { url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTcf6-PQv5_MTQRDT7YZnpgaRY6jEiiXMdwjBHRCWo-lt7pU8j29912cUCtM9wBNtiVvD0bxK5CFyvc/pub?gid=0&single=true&output=csv", need: "film",
-            map: r => r.film ? { t: r.film, y: r.year || "", d: r.director || "", f: r.format || "", r: yes(r.received), n: r.notes || "" } : null }
+            map: r => r.film ? { t: r.film, y: r.year || "", d: r.director || "", f: r.format || "", r: yes(r.received), n: r.notes || "", l: r.links || "" } : null }
 };
 const data = { book: SNAPSHOT.book, record: SNAPSHOT.record, film: SNAPSHOT.film };
 
@@ -1534,6 +1534,21 @@ async function getJson(url) {
   finally { clearTimeout(timer); }
 }
 
+// Links typed into the sheet's Links column. They win over anything the lookups find.
+const SITES = [["wikipedia", "Wikipedia", /(^|\.)wikipedia\.org$/], ["openlibrary", "Open Library", /(^|\.)openlibrary\.org$/], ["discogs", "Discogs", /(^|\.)discogs\.com$/],
+  ["allmusic", "AllMusic", /(^|\.)allmusic\.com$/], ["criterion", "Criterion", /(^|\.)criterion\.com$/], ["musicbrainz", "MusicBrainz", /(^|\.)musicbrainz\.org$/]];
+function sheetLinks(x) {
+  const out = [];
+  for (const piece of String(x.l || "").split(/[\s,]+/)) {
+    let url; try { url = new URL(piece); } catch (err) { continue; }
+    if (url.protocol !== "https:" && url.protocol !== "http:") continue;
+    const known = SITES.find(site => site[2].test(url.hostname));
+    out.push({ site: known ? known[0] : url.hostname, name: known ? known[1] : url.hostname.replace(/^www\./, ""), url: url.href });
+  }
+  return out;
+}
+const pinned = (x, site) => (sheetLinks(x).find(link => link.site === site) || {}).url || "";
+
 async function openLibrary(x) {
   // Asking for editions too returns the edition whose title matched, which finds translated books filed under their original title.
   const fields = "key,title,first_publish_year,cover_i,number_of_pages_median,author_name,editions,editions.title,editions.cover_i";
@@ -1550,7 +1565,8 @@ async function openLibrary(x) {
     if (!doc) continue;
     const cover = (edition && edition.cover_i) || doc.cover_i;
     const out = { lead: "", text: "", facts: [], cover: cover ? "https://covers.openlibrary.org/b/id/" + cover + "-M.jpg" : "",
-      sources: [["Open Library", "https://openlibrary.org" + doc.key]], note: who ? "It may describe a different edition from yours." : "Matched by title only, so check it is the right book." };
+      sources: [["Open Library", "https://openlibrary.org" + doc.key]], links: { openlibrary: "https://openlibrary.org" + doc.key },
+      note: who ? "It may describe a different edition from yours." : "Matched by title only, so check it is the right book." };
     if (!who && (doc.author_name || []).length) out.facts.push(["Author", doc.author_name.slice(0, 3).join(", ")]);
     if (doc.first_publish_year) out.facts.push(["First published", String(doc.first_publish_year)]);
     if (doc.number_of_pages_median) out.facts.push(["Length", "about " + doc.number_of_pages_median + " pages"]);
@@ -1562,6 +1578,7 @@ async function openLibrary(x) {
 
 // The Wikipedia article about a book, when there is one. The author's surname has to appear in its opening lines.
 async function bookArticle(x) {
+  if (pinned(x, "wikipedia")) return wikipediaPage(pinned(x, "wikipedia"));
   const who = /^[^\d;]+$/.test(x.a) ? fold(surname(x.a)) : "";
   if (!who) return null;
   const title = x.t.split(":")[0].trim();
@@ -1574,24 +1591,33 @@ async function lookupBook(x) {
   const [book, article] = await Promise.allSettled([openLibrary(x), bookArticle(x)]).then(rs => rs.map(r => r.status === "fulfilled" ? r.value : null));
   if (!book) return article;
   if (article) {
-    book.wiki = article.wiki;
+    book.links.wikipedia = article.links.wikipedia;
     if (!book.text) { book.lead = article.lead; book.text = article.text; book.sources.push(article.sources[0]); }
   }
   return book;
 }
 
+const WIKI_API = "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=extracts|pageimages|description|info|pageprops&ppprop=wikibase_item&exintro=1&explaintext=1&exsentences=2&piprop=thumbnail&pithumbsize=320&inprop=url";
+const pageResult = page => ({ lead: page.description ? page.description.charAt(0).toUpperCase() + page.description.slice(1) : "", text: clip(page.extract, 420), facts: [],
+  cover: page.thumbnail ? page.thumbnail.source : "", sources: [["Wikipedia", page.fullurl]], note: "", links: { wikipedia: page.fullurl }, item: (page.pageprops || {}).wikibase_item || "" });
+
 // Searches Wikipedia and keeps a page only if it is the right kind of thing: first one whose title is the item's, then one that passes `loose`.
 async function wikipedia(query, title, rightKind, loose) {
-  const found = await getJson("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrsearch=" + encodeURIComponent(query) +
-    "&prop=extracts|pageimages|description|info|pageprops&ppprop=wikibase_item&exintro=1&explaintext=1&exsentences=2&piprop=thumbnail&pithumbsize=320&inprop=url");
+  const found = await getJson(WIKI_API + "&generator=search&gsrlimit=5&gsrsearch=" + encodeURIComponent(query));
   const seen = Object.values((found.query || {}).pages || {}).sort((a, b) => a.index - b.index)
     .map(p => ({ page: p, title: p.title.replace(/\s*\([^)]*\)$/, ""), desc: fold(p.description || ""), blob: fold((p.description || "") + " " + (p.extract || "")) }))
     .filter(rightKind);
   const hit = seen.find(s => exactTitle(s.title, title)) || seen.find(loose);
-  if (!hit) return null;
-  const page = hit.page;
-  return { lead: page.description ? page.description.charAt(0).toUpperCase() + page.description.slice(1) : "", text: clip(page.extract, 420), facts: [],
-    cover: page.thumbnail ? page.thumbnail.source : "", sources: [["Wikipedia", page.fullurl]], note: "", wiki: page.fullurl, item: (page.pageprops || {}).wikibase_item || "" };
+  return hit ? pageResult(hit.page) : null;
+}
+
+// The article at an address from the sheet's Links column, with no searching or checking.
+async function wikipediaPage(address) {
+  const name = decodeURIComponent((new URL(address).pathname.split("/wiki/")[1] || "").replace(/_/g, " "));
+  if (!name) return null;
+  const found = await getJson(WIKI_API + "&redirects=1&titles=" + encodeURIComponent(name));
+  const page = Object.values((found.query || {}).pages || {})[0];
+  return page && !("missing" in page) ? pageResult(page) : null;
 }
 
 // Wikidata, which every Wikipedia article is tied to, records a film's page and spine number at Criterion.
@@ -1605,27 +1631,48 @@ async function wikidataValue(item, property) {
 
 async function lookupFilm(x) {
   const who = fold(surname(x.d));
-  const out = await wikipedia([x.t, x.y, "film", x.d].filter(Boolean).join(" "), x.t,
+  const out = pinned(x, "wikipedia") ? await wikipediaPage(pinned(x, "wikipedia")) : await wikipedia([x.t, x.y, "film", x.d].filter(Boolean).join(" "), x.t,
     s => /\b(film|films|documentary|series|miniseries|movie|television)\b/.test(s.blob),
     s => sameTitle(s.title, x.t) || (!!x.y && s.blob.includes(String(x.y)) && !!who && s.blob.includes(who)));
   if (out && out.item) {
     const [film, spine] = await Promise.all([wikidataValue(out.item, "P9584"), wikidataValue(out.item, "P12279")]);
-    if (/^[\w-]+$/.test(film)) out.criterion = "https://www.criterion.com/films/" + film;
+    if (/^[\w-]+$/.test(film)) out.links.criterion = "https://www.criterion.com/films/" + film;
     if (spine) out.facts.push(["Criterion spine", spine]);
   }
   return out;
 }
 
-// Several releases can share a title: prefer an album, then the earliest.
+// MusicBrainz asks for no more than one request a second, and answers "busy" when it gets more.
+async function mbJson(path, pauses = [1500, 3000]) {
+  const url = "https://musicbrainz.org/ws/2/" + path;
+  for (const pause of pauses) { try { return await getJson(url); } catch (err) { await wait(pause); } }
+  return getJson(url);
+}
+
+// Several releases can share a title: prefer an album, then the earliest. The artist is first asked for as typed
+// ("The Monty Alexander 7"), then by any of its words, because MusicBrainz may file the record under a shorter name.
 async function musicbrainz(x) {
   const quote = s => '"' + String(s).replace(/["\\]/g, " ") + '"';
-  const url = "https://musicbrainz.org/ws/2/release-group/?fmt=json&limit=8&query=" + encodeURIComponent("releasegroup:" + quote(x.t) + " AND artist:" + quote(flipName(x.a)));
-  let found;
-  try { found = await getJson(url); } catch (err) { await wait(1500); found = await getJson(url); }   // it often answers "busy" once
+  const artist = words(x.a).filter(w => w.length >= 4);
   const year = g => (g["first-release-date"] || "9999").slice(0, 4);
-  const groups = (found["release-groups"] || []).filter(g => g.score >= 85 && exactTitle(g.title, x.t))
-    .sort((a, b) => (b["primary-type"] === "Album") - (a["primary-type"] === "Album") || year(a).localeCompare(year(b)));
-  return groups.length ? { id: groups[0].id, year: year(groups[0]) === "9999" ? "" : year(groups[0]) } : null;
+  const credited = g => (g["artist-credit"] || []).map(a => a.name).join(" and ");
+  const pick = (found, check) => (found["release-groups"] || []).filter(g => g.score >= 85 && exactTitle(g.title, x.t) && check(g))
+    .sort((a, b) => (b["primary-type"] === "Album") - (a["primary-type"] === "Album") || year(a).localeCompare(year(b)))[0];
+  let group = pick(await mbJson("release-group/?fmt=json&limit=8&query=" + encodeURIComponent("releasegroup:" + quote(x.t) + " AND artist:" + quote(flipName(x.a)))), () => true);
+  if (!group && artist.length) {
+    await wait(1100);
+    group = pick(await mbJson("release-group/?fmt=json&limit=8&query=" + encodeURIComponent("releasegroup:" + quote(x.t) + " AND artist:(" + artist.join(" ") + ")")),
+      g => { const theirs = words(credited(g)), mine = words(x.a);      // one name has to sit wholly inside the other
+             return theirs.length > 0 && (theirs.every(w => mine.includes(w)) || artist.every(w => theirs.includes(w))); });
+  }
+  if (!group) return null;
+  const out = { id: group.id, year: year(group) === "9999" ? "" : year(group), lead: (group["primary-type"] || "Release") + " by " + credited(group), links: {} };
+  try {                                   // the pages other sites have for this record, when MusicBrainz knows them
+    await wait(1100);
+    const full = await mbJson("release-group/" + group.id + "?inc=url-rels&fmt=json", [1500]);
+    for (const rel of full.relations || []) if ((rel.type === "allmusic" || rel.type === "discogs") && rel.url && !out.links[rel.type]) out.links[rel.type] = rel.url.resource;
+  } catch (err) { /* the links are a bonus */ }
+  return out;
 }
 
 async function lookupRecord(x) {
@@ -1638,37 +1685,63 @@ async function lookupRecord(x) {
   const distinctive = substantial && !fold(x.a).includes(title);
   const isAlbum = s => /\b(album|albums|soundtrack|compilation|ep|lp)\b/.test(s.desc || s.blob) && artist.some(w => s.blob.includes(w));
   const longer = s => substantial && bare(s.title).startsWith(bare(x.t) + " ");
-  const page = async () =>
+  const page = async () => pinned(x, "wikipedia") ? wikipediaPage(pinned(x, "wikipedia")) :
     await wikipedia('intitle:"' + x.t.replace(/"/g, " ") + '" ' + flipName(x.a) + " album", x.t, isAlbum, longer) ||
     await wikipedia([x.t, flipName(x.a), "album"].join(" "), x.t, isAlbum, s => longer(s) || (distinctive && s.blob.includes(title)));
-  let [found, group] = await Promise.allSettled([page(), musicbrainz(x)]).then(rs => rs.map(r => r.status === "fulfilled" ? r.value : null));
+  const asked = musicbrainz(x).then(group => ({ group }), () => ({ failed: true }));
+  const found = await page().catch(() => null);
+  // With an article in hand, MusicBrainz gets a few seconds to add the cover and links. Without one, it is all there is, so wait for it.
+  const answer = found ? await Promise.race([asked, wait(6000).then(() => ({ failed: true }))]) : await asked;
+  let group = answer.group || null;
   // When Wikipedia gives the album's year and MusicBrainz found a release from another year, that is a reissue or a namesake: leave it out.
   const year = found && (found.lead.match(/\b(?:19|20)\d\d\b/) || [])[0];
   if (group && year && group.year && group.year !== year) group = null;
-  if (!found && !group) return null;
-  const out = found || { lead: "", text: "", facts: [], cover: "", sources: [], note: "" };
+  if (!found && !group) { if (answer.failed) throw new Error("MusicBrainz did not answer"); return null; }
+  const out = found || { lead: group.lead, text: "", facts: [], cover: "", sources: [], note: "", links: {} };
   if (group) {
     if (group.year) out.facts.push(["First released", group.year]);
     out.cover = "https://coverartarchive.org/release-group/" + group.id + "/front-250";
     out.sources.push(["MusicBrainz", "https://musicbrainz.org/release-group/" + group.id]);
     out.note = "The cover may be a different pressing from yours.";
+    Object.assign(out.links, group.links);
   }
   return out;
 }
 
 const LOOKUPS = { book: lookupBook, record: lookupRecord, film: lookupFilm };
 
-// Search links that need no lookup: they open the other site's own search for this item.
+// The "Find it on" links. Each starts as that site's own search for the item. It becomes a link to the item's page
+// when the sheet's Links column has one for that site, or when the lookup finds one.
 const q = s => encodeURIComponent(s.replace(/\s+/g, " ").trim());
 const wikiSearch = s => "https://en.wikipedia.org/w/index.php?search=" + q(s);
-// These two start as searches and become links to the page itself when the lookup finds it.
-const WIKI = "Wikipedia search", CRITERION = "Criterion search";
-const DIRECT = { [WIKI]: "d-wiki", [CRITERION]: "d-criterion" };
+const author = x => /^[^\d;]+$/.test(x.a) ? x.a : "";
 const FIND = {
-  book:   x => [[WIKI, wikiSearch(x.t + " " + (/^[^\d;]+$/.test(x.a) ? flipName(x.a) : ""))], ["Open Library", "https://openlibrary.org/search?q=" + q(x.t + " " + (/^[^\d;]+$/.test(x.a) ? surname(x.a) : ""))]],
-  record: x => [["Discogs", "https://www.discogs.com/search/?type=all&q=" + q(flipName(x.a) + " " + x.t)], [WIKI, wikiSearch(x.t + " " + flipName(x.a) + " album")]],
-  film:   x => [[CRITERION, "https://www.criterion.com/search?q=" + q(x.t)], [WIKI, wikiSearch(x.t + " " + (x.y || "") + " film")]]
+  book:   x => [["wikipedia", "Wikipedia", wikiSearch(x.t + " " + flipName(author(x)))], ["openlibrary", "Open Library", "https://openlibrary.org/search?q=" + q(x.t + " " + surname(author(x)))]],
+  record: x => [["discogs", "Discogs", "https://www.discogs.com/search/?type=all&q=" + q(flipName(x.a) + " " + x.t)], ["allmusic", "AllMusic", "https://www.allmusic.com/search/albums/" + q(flipName(x.a) + " " + x.t)],
+                ["wikipedia", "Wikipedia", wikiSearch(x.t + " " + flipName(x.a) + " album")]],
+  film:   x => [["criterion", "Criterion", "https://www.criterion.com/search?q=" + q(x.t)], ["wikipedia", "Wikipedia", wikiSearch(x.t + " " + (x.y || "") + " film")]]
 };
+function showFind(kind, x) {
+  const links = FIND[kind](x).map(([site, name, url]) => ({ site, name, url, direct: false }));
+  for (const mine of sheetLinks(x)) {
+    const slot = links.find(link => link.site === mine.site);
+    if (slot) Object.assign(slot, { url: mine.url, direct: true, fixed: true }); else links.push({ ...mine, direct: true, fixed: true });
+  }
+  const find = $("d-find"); find.replaceChildren(document.createTextNode("Find it on "));
+  links.forEach((link, i) => {
+    if (i) find.append(i === links.length - 1 ? " or " : ", ");
+    const a = el("a", "", link.name + (link.direct ? "" : " search")); a.href = link.url; a.target = "_blank"; a.rel = "noopener";
+    a.dataset.site = link.site; a.dataset.name = link.name; if (link.fixed) a.dataset.fixed = "1";
+    find.append(a);
+  });
+}
+function upgradeFind(found) {
+  for (const a of $("d-find").querySelectorAll("a")) {
+    const url = (found.links || {})[a.dataset.site];
+    if (url && !a.dataset.fixed) { a.href = url; a.textContent = a.dataset.name; }
+  }
+}
+
 const looked = new Map();   // one lookup per item for as long as the page is open
 let showing = null;
 
@@ -1701,7 +1774,7 @@ function showLookup(found) {
 }
 
 async function openDetail(kind, x) {
-  const k = KINDS[kind], d = $("detail"), key = kind + "|" + k.title(x) + "|" + k.who(x);
+  const k = KINDS[kind], d = $("detail"), key = kind + "|" + k.title(x) + "|" + k.who(x) + "|" + (x.l || "");
   showing = key;
   d.style.setProperty("--kind", k.color);
   $("d-kind").textContent = k.one;
@@ -1711,11 +1784,7 @@ async function openDetail(kind, x) {
   $("d-pill").className = "pill" + (owned ? "" : " no"); $("d-pill").textContent = owned ? k.yes : k.no;
   $("d-facts").replaceChildren(...factNodes(listFacts(kind, x))); $("d-facts").hidden = !listFacts(kind, x).length;
   $("d-look").hidden = true; $("d-src").hidden = true; $("d-cover").removeAttribute("src");
-  const find = $("d-find"); find.replaceChildren(document.createTextNode("Find it on "));
-  FIND[kind](x).forEach(([name, url], i) => {
-    if (i) find.append(" or ");
-    const a = el("a", "", name); a.href = url; a.target = "_blank"; a.rel = "noopener"; if (DIRECT[name]) a.id = DIRECT[name]; find.append(a);
-  });
+  showFind(kind, x);
   $("d-status").hidden = false; $("d-status").textContent = "Looking it up.";
   if (!d.open) d.showModal();
   if (!looked.has(key)) looked.set(key, LOOKUPS[kind](x).then(found => ({ found }), () => ({ failed: true })));
@@ -1725,8 +1794,7 @@ async function openDetail(kind, x) {
   else if (!result.found) $("d-status").textContent = "Nothing matching this title was found.";
   else {
     showLookup(result.found);
-    if (result.found.wiki) { $("d-wiki").href = result.found.wiki; $("d-wiki").textContent = "Wikipedia"; }
-    if (result.found.criterion) { $("d-criterion").href = result.found.criterion; $("d-criterion").textContent = "Criterion"; }
+    upgradeFind(result.found);
   }
 }
 $("d-close").addEventListener("click", () => $("detail").close());
